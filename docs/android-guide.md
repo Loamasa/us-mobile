@@ -8,9 +8,9 @@ OpenStreetMap map built under Expo `fsopelsa` (build `47ce2427-…`, 2026-11-26)
 
 ## A. Login (about 15 min)
 
-1. **Get tester passwords.** Copy the June `testers-credentials.csv` into the repo root, then run
-   `node src/dev/provisionTesters.js --count 20`. It checks every account and saves
-   `testers-credentials-us-v1-ff6b3.csv`.
+1. **Get tester passwords.** They are in the gitignored `testers-credentials-us-v1-ff6b3.csv` in
+   the repo root (the June `testers-credentials.csv` is out of date, don't copy it in). Re-check
+   with `node src/dev/provisionTesters.js --count 20`.
    Lost the file? Firebase console → `us-v1-ff6b3` → Authentication → Users → reset the
    password of `tester19` and `tester20` (your own test accounts).
 2. **Close sign-up** once the accounts are final: Authentication → Settings → User actions →

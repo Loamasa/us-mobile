@@ -32,7 +32,7 @@ link into one message per tester, as a local page with **SMS / Email / WhatsApp 
 buttons and a "sent to" note per card:
 
 ```bash
-node src/dev/testerInvites.js --link <EAS install link> --handle <your handle> --skip tester19,tester20
+node src/dev/testerInvites.js --csv testers-credentials-us-v1-ff6b3.csv --link <EAS install link> --handle <your handle> --skip tester19,tester20
 ```
 
 It never sends or uploads anything; the page (`testers-invites.html`) is gitignored because
@@ -84,7 +84,7 @@ password, so they still get their row (e.g. via `src/dev/testerInvites.js`).
 3. The terminal and expo.dev print the build page. Open it on **your** Android phone → Install →
    allow installs from the browser → Play Protect may say "unrecognised app" → install anyway.
 4. Smoke test with `tester19`/`tester20` (sign in, add a friend, DM, group, leave, reopen the app).
-5. `node src/dev/testerInvites.js --link <build page URL> --handle <you> --skip tester19,tester20` → send.
+5. `node src/dev/testerInvites.js --csv testers-credentials-us-v1-ff6b3.csv --link <build page URL> --handle <you> --skip tester19,tester20` → send.
 6. Later fixes: JS-only → `npx eas-cli@25.3.0 update --channel tester --environment preview --message "…"`;
    native change → `npm run apk` again (new link).
 
