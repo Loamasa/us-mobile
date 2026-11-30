@@ -129,6 +129,20 @@ test('a recipient can accept a real request and create both friend records', asy
   assert.deepEqual({ accept: status, read: await read(`locations/${alice.localId}`, dana.idToken) }, { accept: 200, read: 200 });
 });
 
+// ── Profiles: a handle belongs to whoever reserved it ──
+test('a new profile cannot claim a handle someone else reserved', async () => {
+  const handle = `${prefix}-taken`;
+  await fixture(`handles/${handle}`, { userId: alice.localId });
+  const guest = await account('impostor');
+  assert.equal(await write(`users/${guest.localId}`, { displayName: 'Alice', handle }, guest.idToken), 403);
+});
+test('a new profile can use a handle its owner reserved first', async () => {
+  const handle = `h${randomUUID().replace(/-/g, '').slice(0, 20)}`;
+  const user = await account('newcomer');
+  assert.equal(await write(`handles/${handle}`, { userId: user.localId }, user.idToken), 200);
+  assert.equal(await write(`users/${user.localId}`, { displayName: 'Newcomer', handle }, user.idToken), 200);
+});
+
 // ── Friend requests ──
 test('nobody can send a friend request to themselves', async () => {
   assert.equal(await write(`users/${bob.localId}/friendRequests/${prefix}-self`, request(bob, bob, 'PENDING'), bob.idToken), 403);
