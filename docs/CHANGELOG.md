@@ -4,6 +4,11 @@
 > diet) — STATUS.md now carries only current state. New session entries land HERE; STATUS.md
 > gets the updated state. Entries below the move are verbatim from STATUS.md.
 
+## 2026-11-30 — STATUS open items re-checked
+- Done items moved out of "Open — needs you": tester accounts, guest/sign-up decision, old Firebase test projects (no longer in `firebase projects:list`).
+- APK `c15413c4` out with one friend since 2026-11-28; own-phone smoke test still open.
+- Code items checked against source: all still open. Map item reworded (Android uses the OSM shim, not the native map); inline styles are in 26 files, not only chat; `npm audit` still 17 moderate.
+
 ## 2026-11-28 — Tester APK on Expo 58.1
 - **Tester APK `c15413c4-…`** from `d7c5f11` (Expo 58.1, guest sign-in, e2ee fixes, runtime `f02a92f8…`). Installed over the old app on the emulator and run from cleared app data: intro slides, guest sign-in on first start, location prompt, My Spots, OSM map of Malmö; no crash. Not yet on a real phone; tester login and chat flows not tested.
 - Invites regenerated with the direct `.apk` download link (simpler on a phone than the build page).

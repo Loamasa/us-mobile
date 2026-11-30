@@ -26,7 +26,7 @@
 4. [ ] ~~Stop strangers: turn off sign-up~~ Parked 2026-11-27: guests are allowed for now, and closing sign-up would block them too
 5. [x] Build APK: `npm run apk` → EAS gives link ([how](docs/tester-distribution.md)). Current: build `c15413c4-…` (2026-11-28, Expo 58.1, guest sign-in), checked on the emulator
 6. [ ] Smoke test: own phone + one friend. Sign in, add, DM, group, leave group, remove friend, reopen app
-7. [ ] Send each friend: link + one row from `testers-credentials-us-v1-ff6b3.csv` — `node src/dev/testerInvites.js` ([message to copy](docs/tester-distribution.md#message-for-testers))
+7. [ ] Send each friend (first friend has the APK since 2026-11-28): link + one row from `testers-credentials-us-v1-ff6b3.csv` — `node src/dev/testerInvites.js` ([message to copy](docs/tester-distribution.md#message-for-testers))
 8. [ ] Fix only bugs that break chat. JS fix → OTA update. Native change → new APK
 
 **Not in M1** — no work here until M1 done
