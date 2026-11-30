@@ -134,9 +134,16 @@ async function ensureDevUser() {
   const uid = auth.currentUser!.uid;
   console.log('🧪 Signed in as', uid);
 
-  // Ensure Firestore profile exists
+  // Ensure Firestore profile exists. Handle first: the rules only accept a
+  // profile whose handle this account owns.
   const profileSnap = await getDoc(doc(db, 'users', uid));
   if (!profileSnap.exists()) {
+    const handleSnap = await getDoc(doc(db, 'handles', 'dev'));
+    if (!handleSnap.exists()) {
+      await setDoc(doc(db, 'handles', 'dev'), { userId: uid });
+    } else if (handleSnap.data().userId !== uid) {
+      throw new Error('Handle @dev belongs to another account. Run npm run seed.');
+    }
     await setDoc(doc(db, 'users', uid), {
       displayName: 'Dev User',
       handle: 'dev',
@@ -151,7 +158,6 @@ async function ensureDevUser() {
       currentSignal: null,
       createdAt: new Date().toISOString(),
     });
-    await setDoc(doc(db, 'handles', 'dev'), { userId: uid });
     console.log('🧪 Dev profile created for', uid);
   }
 }

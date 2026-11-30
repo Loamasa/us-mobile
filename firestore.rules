@@ -38,7 +38,11 @@ service cloud.firestore {
     // are how people find each other, so changing one would impersonate someone.
     match /users/{userId} {
       allow get: if request.auth != null;
-      allow create: if request.auth != null && request.auth.uid == userId;
+      // The handle must be one this account reserved (handles/{handle} first),
+      // or a new account could pose as someone else in a friend request.
+      allow create: if request.auth != null
+                    && request.auth.uid == userId
+                    && getAfter(/databases/$(database)/documents/handles/$(request.resource.data.handle)).data.userId == request.auth.uid;
       allow update: if request.auth != null
                     && request.auth.uid == userId
                     && request.resource.data.handle == resource.data.handle
