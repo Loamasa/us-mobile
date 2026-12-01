@@ -1029,32 +1029,32 @@ export async function deleteBroadcast(broadcastId: string): Promise<void> {
 }
 
 /**
- * Find an existing GROUP chat whose memberIds exactly match the given set,
- * or create a new one. Deterministic on (memberIds, type), so tapping
- * "Open Group Chat" for the same cluster reuses the chat.
+ * The map reuses a group with the same members. The composer creates a new
+ * group so the chosen name is saved even when those members already chat.
  */
 export async function getOrCreateGroupChat(params: {
   memberIds: string[];
   createdBy: string;
   name: string;
+  reuseExisting?: boolean;
 }): Promise<string> {
-  const { memberIds, createdBy, name } = params;
+  const { memberIds, createdBy, name, reuseExisting = true } = params;
   const sorted = [...memberIds].sort();
 
-  // Look up existing chat by membership + type.
-  const q = query(
-    collection(db, 'chats'),
-    where('type', '==', 'GROUP'),
-    where('memberIds', 'array-contains', createdBy)
-  );
-  const snap = await getDocs(q);
-  const existing = snap.docs.find((d) => {
-    const data = d.data() as ChatSummary;
-    const theirs = [...(data.memberIds ?? [])].sort();
-    if (theirs.length !== sorted.length) return false;
-    return theirs.every((id, i) => id === sorted[i]);
-  });
-  if (existing) return existing.id;
+  if (reuseExisting) {
+    const q = query(
+      collection(db, 'chats'),
+      where('type', '==', 'GROUP'),
+      where('memberIds', 'array-contains', createdBy)
+    );
+    const snap = await getDocs(q);
+    const existing = snap.docs.find((d) => {
+      const data = d.data() as ChatSummary;
+      const theirs = [...(data.memberIds ?? [])].sort();
+      return theirs.length === sorted.length && theirs.every((id, i) => id === sorted[i]);
+    });
+    if (existing) return existing.id;
+  }
   if (sorted.length > 11) throw new Error('A new group chat can include up to 10 friends.');
 
   // The name is encrypted too. Membership never grows after creation, so these

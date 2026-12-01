@@ -445,6 +445,7 @@ export default function ChatsScreen() {
           memberIds: [userId, ...selectedFriendIds],
           createdBy: userId,
           name,
+          reuseExisting: false,
         });
       }
       closeCompose();

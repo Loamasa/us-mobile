@@ -78,13 +78,18 @@ const { Bytes } = realFirestore;
 let snapshot; // what the fake onSnapshot delivers
 const auth = { currentUser: null };
 const directoryListeners = new Map();
+const writes = [];
+let existingGroups = [];
 const none = () => ({});
 Object.assign(stubs, {
   'firebase/firestore': {
     ...realFirestore,
     collection: none,
-    doc: (_db, ...path) => Object.assign(path, { id: path.at(-1) }),
+    doc: (_db, ...path) => Object.assign(path, { id: path.at(-1) ?? 'new-group' }),
     query: none, where: none, orderBy: none, limit: none,
+    getDocs: async () => ({ docs: existingGroups }),
+    getDoc: async () => ({ data: () => undefined }),
+    setDoc: async (ref, data) => writes.push({ id: ref.id, data }),
     onSnapshot: (ref, next) => {
       if (ref[0] === 'publicKeys') {
         directoryListeners.set(ref[1], next);
@@ -99,10 +104,11 @@ Object.assign(stubs, {
   '@/features/e2ee/envelope': require('../.expo/test-build/features/e2ee/envelope.js'),
   '@/features/e2ee/keystore': require('../.expo/test-build/features/e2ee/keystore.js'),
 });
-const { generateKeyPair, seal } = require('../.expo/test-build/features/e2ee/envelope.js');
+const { generateKeyPair, open, seal } = require('../.expo/test-build/features/e2ee/envelope.js');
 const { acceptChangedKey, isPinnedKey, isTrustedKey, resolveKeys } =
   require('../.expo/test-build/features/e2ee/keystore.js');
-const { onChats, onMessages, onLocation, onUserProfile } = require('../.expo/test-build/lib/firestore.js');
+const { onChats, onMessages, onLocation, onUserProfile, getOrCreateGroupChat } =
+  require('../.expo/test-build/lib/firestore.js');
 
 const toWire = (e) => ({
   v: 1,
@@ -224,4 +230,22 @@ test('profile readers supply a string when the display name is malformed', async
   const { seen, stop } = await watch((cb) => onUserProfile('friend', cb));
   stop();
   assert.equal(typeof seen[0].displayName, 'string');
+});
+
+test('a new named group keeps its name when the map could reuse a matching group', async () => {
+  const memberIds = ['creator', 'alice', 'bob'];
+  existingGroups = [{ id: 'climbing', data: () => ({ memberIds }) }];
+  const params = { memberIds, createdBy: 'creator', name: 'Book club' };
+  assert.equal(await getOrCreateGroupChat(params), 'climbing');
+  assert.equal(await getOrCreateGroupChat({ ...params, reuseExisting: false }), 'new-group');
+  assert.equal(writes.length, 1);
+  const [{ data }] = writes;
+  const name = {
+    ...data.name,
+    from: data.name.from.toUint8Array(),
+    n: data.name.n.toUint8Array(),
+    body: data.name.body.toUint8Array(),
+    grants: { creator: data.name.grants.creator.toUint8Array() },
+  };
+  assert.equal(open(name, 'creator', await loadIdentity('creator'), 'chat-name:new-group').text, 'Book club');
 });
