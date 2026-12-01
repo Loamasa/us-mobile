@@ -48,3 +48,56 @@ test('sign-out warns guests that account access is lost permanently', () => {
   assert.match(messages[0], /permanently lose access to your guest account/i);
   assert.equal(messages[1], 'Are you sure?');
 });
+
+test('chat snapshots with identical members keep the profile listeners', () => {
+  let stateIndex = 0;
+  let effectIndex = 0;
+  let chat;
+  const effects = [];
+  const opened = [];
+  const closed = [];
+  const noop = () => () => {};
+  const ChatScreen = loadScreen('app/chat/[chatId].tsx', {
+    react: {
+      useState: (initial) => [stateIndex++ === 1 ? chat : initial, () => {}],
+      useMemo: (compute) => compute(),
+      useCallback: (callback) => callback,
+      useEffect: (subscribe, dependencies) => {
+        const index = effectIndex++;
+        const previous = effects[index];
+        if (previous && dependencies.every((value, i) => Object.is(value, previous.dependencies[i]))) return;
+        previous?.stop?.();
+        effects[index] = { dependencies, stop: subscribe() };
+      },
+    },
+    'expo-router': { useLocalSearchParams: () => ({ chatId: 'group' }), useRouter: () => ({}), Stack: {} },
+    'firebase/auth': { onAuthStateChanged: noop },
+    '@/config/firebase': { auth: { currentUser: { uid: 'me' } } },
+    '@/config/constants': { COLORS: {} },
+    '@/lib/firestore': {
+      onChatSummary: noop, onMessages: noop, onFriends: noop,
+      onUserProfile: (id) => {
+        opened.push(id);
+        return () => closed.push(id);
+      },
+    },
+    '@/features/e2ee/trust': { canSend: () => false },
+    '@/features/e2ee/useChatKeys': { useChatKeys: () => ({ changed: [], missing: [] }) },
+    '@/features/map/useFriendLocations': { useFriendLocations: () => ({ friendLocations: {} }) },
+    '@/features/presence/presence': {
+      computeClusterPeers: () => ({}), deriveGroupPresence: () => ({}), largestMemberKnot: () => [],
+    },
+  });
+  const render = (memberIds) => {
+    chat = { type: 'GROUP', memberIds };
+    stateIndex = effectIndex = 0;
+    ChatScreen();
+  };
+  render(['me', 'friend']);
+  render(['friend', 'me']);
+  assert.deepEqual(opened.slice().sort(), ['friend', 'me']);
+  assert.deepEqual(closed, []);
+  render(['me']);
+  assert.deepEqual(closed.slice().sort(), ['friend', 'me']);
+  assert.deepEqual(opened.slice(2), ['me']);
+});
