@@ -4,6 +4,12 @@
 > diet) — STATUS.md now carries only current state. New session entries land HERE; STATUS.md
 > gets the updated state. Entries below the move are verbatim from STATUS.md.
 
+## 2026-12-01 — Review fixes (findings 1–9)
+- Rules: a new profile must own the handle it claims; a new chat may only include the creator's friends (up to 10 invitees).
+- Encryption: keys pin only from `publicKeys`, never from a chat envelope; the decrypt cache keys on the whole envelope.
+- Client: guest sign-out warns that the account is lost; friend spot and display name checked at read time; chat screen keeps profile listeners across messages; the composer always creates a new group.
+- Removed `dashboard.html`, `TASKS.md`, `toggleUserSpot` and dead code. Unit tests 65/65, rules tests 28/28. Rules not deployed, no OTA yet.
+
 ## 2026-11-30 — STATUS open items re-checked
 - Done items moved out of "Open — needs you": tester accounts, guest/sign-up decision, old Firebase test projects (no longer in `firebase projects:list`).
 - APK `c15413c4` out with one friend since 2026-11-28; own-phone smoke test still open.

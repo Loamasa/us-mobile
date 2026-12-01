@@ -4,7 +4,7 @@
 > History: [docs/CHANGELOG.md](docs/CHANGELOG.md). Gotchas: [.context/memory.md](.context/memory.md).
 
 ## Last Updated
-2026-11-30 — Open items re-checked against the code and backend; done items moved out.
+2026-12-01 — Review findings 1–9 fixed on the branch (rules + client). Not yet deployed.
 
 ## Now
 **Milestone 1 — Friends chat.** Tester APK `c15413c4` (guest sign-in, OSM map) is out with one friend since 2026-11-28. Next: collect their feedback, smoke-test on your own phone, then invite more friends.
@@ -24,9 +24,10 @@ NativeWind 4.2.7 + Tailwind 3 · Firebase JS SDK 12. Android only.
 - Old Firebase test projects `us-felix-test-20261030` + `test-fsop` no longer show in `firebase projects:list` (checked 2026-11-30).
 
 ## Open — needs you
-1. **Testing round** (PLAN M1 steps 6–7): one friend has had the APK since 2026-11-28. Ask how it went. Smoke-test on your own phone with `tester19`/`tester20` (so far only emulators). Then invite more: `node src/dev/testerInvites.js --link <direct .apk link> --handle <you> --skip tester19,tester20`. Other ways: [docs/invites-and-distribution.md](docs/invites-and-distribution.md).
-2. Review `docs/privacy-notice.md` + confirm who is named as responsible and `SUPPORT_EMAIL` (now `pal.schakonat@gmail.com` in `src/config/constants.ts`).
-3. Later: Sentry project → `EXPO_PUBLIC_SENTRY_DSN` as EAS env var (no EAS env vars set yet). Paid plan → server-side expiry (TTL) on `locations.expireAt`, `broadcasts.expiresAt`. Before any switch to Google Maps, follow [docs/maps-key-hardening.md](docs/maps-key-hardening.md).
+1. **Ship the review fixes before more testers join**: deploy the rules (`npx firebase deploy --only auth,firestore`) and send an OTA update to APK `c15413c4` (README → Commands). The new rules need a profile's handle reserved first and refuse chats with non-friends.
+2. **Testing round** (PLAN M1 steps 6–7): one friend has had the APK since 2026-11-28. Ask how it went. Smoke-test on your own phone with `tester19`/`tester20` (so far only emulators). Then invite more: `node src/dev/testerInvites.js --link <direct .apk link> --handle <you> --skip tester19,tester20`. Other ways: [docs/invites-and-distribution.md](docs/invites-and-distribution.md).
+3. Review `docs/privacy-notice.md` + confirm who is named as responsible and `SUPPORT_EMAIL` (now `pal.schakonat@gmail.com` in `src/config/constants.ts`).
+4. Later: Sentry project → `EXPO_PUBLIC_SENTRY_DSN` as EAS env var (no EAS env vars set yet). Paid plan → server-side expiry (TTL) on `locations.expireAt`, `broadcasts.expiresAt`. Before any switch to Google Maps, follow [docs/maps-key-hardening.md](docs/maps-key-hardening.md).
 
 ## Open — code items (not M1)
 1. Android map is the OpenStreetMap shim (`src/dev/fakeMaps.tsx`, via `metro.config.js`), checked on the emulator only. A real native map (MapLibre on `main`, or Google Maps) is M2.
