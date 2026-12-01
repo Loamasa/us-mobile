@@ -12,13 +12,23 @@ const secureStore = {
     store.set(name, value);
   },
 };
+let nextNonce;
 const stubs = {
   'react-native': { Platform: { OS: 'android' } },
   '@react-native-async-storage/async-storage': {
     getItem: async (name) => asyncStorage.get(name) ?? null,
     setItem: async (name, value) => asyncStorage.set(name, value),
   },
-  'expo-crypto': { getRandomBytes: (n) => new Uint8Array(crypto.randomBytes(n)) },
+  'expo-crypto': {
+    getRandomBytes: (n) => {
+      if (n === 24 && nextNonce) {
+        const nonce = nextNonce;
+        nextNonce = undefined;
+        return nonce;
+      }
+      return new Uint8Array(crypto.randomBytes(n));
+    },
+  },
   'expo-secure-store': secureStore,
 };
 const realLoad = Module._load;
@@ -89,7 +99,7 @@ Object.assign(stubs, {
 const { generateKeyPair, seal } = require('../.expo/test-build/features/e2ee/envelope.js');
 const { acceptChangedKey, isPinnedKey, isTrustedKey, resolveKeys } =
   require('../.expo/test-build/features/e2ee/keystore.js');
-const { onChats } = require('../.expo/test-build/lib/firestore.js');
+const { onChats, onMessages } = require('../.expo/test-build/lib/firestore.js');
 
 const toWire = (e) => ({
   v: 1,
@@ -162,4 +172,23 @@ test('legacy pins need directory confirmation and still flag a changed directory
   acceptChangedKey('changed-key', current.publicKey);
   assert.equal(isPinnedKey('changed-key', current.publicKey), true);
   assert.equal(isPinnedKey('changed-key', former.publicKey), false);
+});
+
+test('distinct messages with a shared nonce keep their own text', async () => {
+  const me = await loadIdentity('cache-viewer');
+  const first = generateKeyPair();
+  const second = generateKeyPair();
+  const nonce = new Uint8Array(24);
+  const message = (id, sender, text, key) => {
+    nextNonce = nonce;
+    const envelope = toWire(seal(text, 'chat:cache', sender, key, { 'cache-viewer': me.publicKey }));
+    return { id, data: () => ({ senderId: sender, envelope }) };
+  };
+  snapshot = { docs: [
+    message('first', 'sender-one', 'First', first),
+    message('second', 'sender-two', 'Second', second),
+  ] };
+  const { seen, stop } = await watch((cb) => onMessages('cache', 'cache-viewer', cb));
+  stop();
+  assert.deepEqual(seen[0].map((item) => item.content), ['First', 'Second']);
 });

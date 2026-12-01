@@ -141,7 +141,7 @@ function withIdentity(
 
 // Snapshots re-deliver every document, and hashing + decrypting 100 messages on
 // each new one would stutter on a phone, so remember results per envelope.
-const openedCache = new Map<string, Opened | null>();
+const openedCache = new Map<string, Opened>();
 
 function openField(
   raw: unknown,
@@ -151,12 +151,19 @@ function openField(
 ): Opened | null {
   const envelope = me && fromWire(raw);
   if (!me || !envelope) return null;
-  const cacheKey = `${viewerId}:${scope}:${toHex(envelope.n)}`;
+  const grant = envelope.grants[viewerId];
+  if (!grant) return null;
+  const cacheKey = JSON.stringify([
+    viewerId, scope, toHex(me.publicKey), toHex(envelope.from),
+    toHex(envelope.n), toHex(grant), toHex(envelope.body),
+  ]);
   const cached = openedCache.get(cacheKey);
-  if (cached !== undefined) return cached;
-  if (openedCache.size >= 1000) openedCache.clear();
+  if (cached) return cached;
   const opened = open(envelope, viewerId, me, scope);
-  openedCache.set(cacheKey, opened);
+  if (opened) {
+    if (openedCache.size >= 1000) openedCache.clear();
+    openedCache.set(cacheKey, opened);
+  }
   return opened;
 }
 
