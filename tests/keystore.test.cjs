@@ -3,6 +3,9 @@ const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
 const Module = require('node:module');
 
+// Keep the npm test entry point stable for Expo's runtime fingerprint.
+require('./chat-and-settings.test.cjs');
+
 // keystore.ts runs on React Native. Stand in for the native modules it imports.
 const store = new Map();
 const asyncStorage = new Map();
