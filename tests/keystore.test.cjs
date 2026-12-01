@@ -102,7 +102,7 @@ Object.assign(stubs, {
 const { generateKeyPair, seal } = require('../.expo/test-build/features/e2ee/envelope.js');
 const { acceptChangedKey, isPinnedKey, isTrustedKey, resolveKeys } =
   require('../.expo/test-build/features/e2ee/keystore.js');
-const { onChats, onMessages } = require('../.expo/test-build/lib/firestore.js');
+const { onChats, onMessages, onLocation, onUserProfile } = require('../.expo/test-build/lib/firestore.js');
 
 const toWire = (e) => ({
   v: 1,
@@ -194,4 +194,34 @@ test('distinct messages with a shared nonce keep their own text', async () => {
   const { seen, stop } = await watch((cb) => onMessages('cache', 'cache-viewer', cb));
   stop();
   assert.deepEqual(seen[0].map((item) => item.content), ['First', 'Second']);
+});
+
+test('location readers retain coordinates and drop incomplete spots', async () => {
+  const uid = 'location-viewer';
+  const me = await loadIdentity(uid);
+  auth.currentUser = { uid };
+  try {
+    const spot = { id: 'home', name: 'Home', emoji: '🏠', radius: 25 };
+    const readLocation = async (position) => {
+      const envelope = toWire(seal(JSON.stringify(position), `location:${uid}`, uid, me, { [uid]: me.publicKey }));
+      snapshot = { data: () => ({ envelope }) };
+      const { seen, stop } = await watch((cb) => onLocation(uid, cb));
+      stop();
+      return seen[0];
+    };
+    const incomplete = await readLocation({ lat: 55, lng: 13, spot });
+    const validSpot = { ...spot, center: { latitude: 55, longitude: 13 } };
+    const complete = await readLocation({ lat: 55, lng: 13, spot: validSpot });
+    assert.deepEqual([incomplete.lat, incomplete.lng, incomplete.spot], [55, 13, undefined]);
+    assert.deepEqual(complete.spot, validSpot);
+  } finally {
+    auth.currentUser = null;
+  }
+});
+
+test('profile readers supply a string when the display name is malformed', async () => {
+  snapshot = { exists: () => true, id: 'friend', data: () => ({ displayName: 42 }) };
+  const { seen, stop } = await watch((cb) => onUserProfile('friend', cb));
+  stop();
+  assert.equal(typeof seen[0].displayName, 'string');
 });

@@ -417,6 +417,7 @@ export function onUserProfile(
         callback({
           id: userId,
           ...data,
+          displayName: typeof data.displayName === 'string' ? data.displayName : 'Unknown',
           currentSignal:
             signal && typeof signal.expiresAt === 'number'
               ? {
@@ -590,8 +591,16 @@ export function onLocation(
         if (typeof position?.lat !== 'number' || typeof position.lng !== 'number') {
           return callback(null);
         }
+        const { spot, ...coordinates } = position;
+        const validSpot = spot &&
+          typeof spot.name === 'string' &&
+          typeof spot.emoji === 'string' &&
+          Number.isFinite(spot.center?.latitude) &&
+          Number.isFinite(spot.center?.longitude) &&
+          Number.isFinite(spot.radius);
         callback({
-          ...position,
+          ...coordinates,
+          spot: validSpot ? spot : undefined,
           userId,
           updatedAt: data.updatedAt,
           expireAt: data.expireAt,
