@@ -717,14 +717,6 @@ export async function deleteUserSpot(
   await deleteDoc(doc(db, 'users', userId, 'spots', spotId));
 }
 
-export async function toggleUserSpot(
-  userId: string,
-  spotId: string,
-  isActive: boolean
-): Promise<void> {
-  await updateUserSpot(userId, spotId, { isActive });
-}
-
 // ─── Chats ───────────────────────────────────────────
 
 export function onChats(

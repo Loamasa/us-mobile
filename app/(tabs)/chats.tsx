@@ -328,8 +328,7 @@ export default function ChatsScreen() {
     if (!userId || !handleInput.trim()) return;
     const sanitized = handleInput
       .toLowerCase()
-      .replace(/[^a-z0-9_]/g, '')
-      .replace(/^@/, '');
+      .replace(/[^a-z0-9_]/g, '');
     setAddLoading(true);
     setAddError('');
     try {
@@ -366,8 +365,7 @@ export default function ChatsScreen() {
       }
       // Honor the recipient's "Allow Friend Requests" toggle — checked LAST
       // so the more actionable pending-request messages win over a dead end.
-      // Client-side only for now; the rules-level get() check is on the
-      // pre-public hardening ledger (STATUS Open Item #4).
+      // Firestore rules also enforce this setting when creating a request.
       const targetProfile = await getDoc(doc(db, 'users', targetUserId));
       if (
         targetProfile.exists() &&
