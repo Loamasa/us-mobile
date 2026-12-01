@@ -120,8 +120,28 @@ service cloud.firestore {
                     && request.resource.data.userId == request.auth.uid;
     }
 
-    // Chats: a member can read the summary and write messages. Creation requires
-    // the caller to include themselves in memberIds and set createdBy to their uid.
+    function isChatFriend(friendId) {
+      return exists(/databases/$(database)/documents/users/$(request.auth.uid)/friends/$(friendId));
+    }
+
+    function hasOnlyChatFriends(memberIds) {
+      let peers = memberIds.removeAll([request.auth.uid]);
+      let count = peers.size();
+      // One rules document lookup per invitee, up to the per-write limit.
+      return count <= 10
+        && (count < 1 || isChatFriend(peers[0]))
+        && (count < 2 || isChatFriend(peers[1]))
+        && (count < 3 || isChatFriend(peers[2]))
+        && (count < 4 || isChatFriend(peers[3]))
+        && (count < 5 || isChatFriend(peers[4]))
+        && (count < 6 || isChatFriend(peers[5]))
+        && (count < 7 || isChatFriend(peers[6]))
+        && (count < 8 || isChatFriend(peers[7]))
+        && (count < 9 || isChatFriend(peers[8]))
+        && (count < 10 || isChatFriend(peers[9]));
+    }
+
+    // Chat creation requires the creator and their friends in memberIds.
     match /chats/{chatId} {
       // resource == null permits the deterministic-id get-or-create probe
       // (getOrCreateDmChat getDocs a doc that may not exist yet).
@@ -133,14 +153,18 @@ service cloud.firestore {
       // inside and read A and B's conversation.
       allow create: if request.auth != null
                     && request.resource.data.createdBy == request.auth.uid
+                    && request.resource.data.memberIds is list
                     && request.auth.uid in request.resource.data.memberIds
-                    && request.resource.data.memberIds.size() <= 64
+                    && request.resource.data.memberIds.size() >= 2
+                    && request.resource.data.memberIds.size() <= 11
+                    && request.resource.data.memberIds.toSet().size() == request.resource.data.memberIds.size()
+                    && hasOnlyChatFriends(request.resource.data.memberIds)
                     && request.resource.data.keys().hasOnly(['name', 'avatarUrl', 'type', 'memberIds', 'createdBy', 'createdAt', 'lastMessage', 'lastMessageAt'])
                     && request.resource.data.createdAt == request.time
                     && request.resource.data.lastMessage == null
                     && request.resource.data.lastMessageAt == null
                     && (request.resource.data.name == null || isEnvelope(request.resource.data.name))
-                    && (!chatId.matches('dm_.*')
+                    && ((request.resource.data.type == 'GROUP' && !chatId.matches('dm_.*'))
                         || (request.resource.data.type == 'DM'
                             && request.resource.data.memberIds.size() == 2
                             && chatId == 'dm_' + request.resource.data.memberIds[0] + '_' + request.resource.data.memberIds[1]));

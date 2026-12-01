@@ -1054,6 +1054,7 @@ export async function getOrCreateGroupChat(params: {
     return theirs.every((id, i) => id === sorted[i]);
   });
   if (existing) return existing.id;
+  if (sorted.length > 11) throw new Error('A new group chat can include up to 10 friends.');
 
   // The name is encrypted too. Membership never grows after creation, so these
   // are all the readers it will ever need; anyone without a key yet sees "Group".
