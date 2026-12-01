@@ -20,6 +20,7 @@
     "src/features/e2ee/envelope.ts",
     "src/features/e2ee/trust.ts",
     "src/dev/webMercator.ts",
-    "src/features/e2ee/keystore.ts"
+    "src/features/e2ee/keystore.ts",
+    "src/lib/firestore.ts"
   ]
 }

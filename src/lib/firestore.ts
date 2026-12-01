@@ -35,6 +35,7 @@ import {
   type Opened,
 } from '@/features/e2ee/envelope';
 import {
+  isPinnedKey,
   isTrustedKey,
   loadIdentity,
   onTrustChange,
@@ -166,7 +167,7 @@ function isFromClaimedSender(
   me: KeyPair | null
 ): boolean {
   if (senderId === viewerId) return !!me && toHex(opened.from) === toHex(me.publicKey);
-  return isTrustedKey(senderId, opened.from);
+  return isPinnedKey(senderId, opened.from);
 }
 
 const LOCKED_PREVIEW = '🔒 Encrypted message';
@@ -184,11 +185,11 @@ function decodeChat(
     const opened = openField(data.lastMessage, viewerId, me, `chat:${id}`);
     if (!opened || !data.memberIds?.includes(opened.senderId)) {
       lastMessage = LOCKED_PREVIEW;
-    } else {
+    } else if (isFromClaimedSender(opened, opened.senderId, viewerId, me)) {
       lastSenderId = opened.senderId;
-      lastMessage = isFromClaimedSender(opened, opened.senderId, viewerId, me)
-        ? opened.text
-        : UNVERIFIED_PREVIEW;
+      lastMessage = opened.text;
+    } else {
+      lastMessage = UNVERIFIED_PREVIEW;
     }
   }
   return {
@@ -318,12 +319,67 @@ export function onPublicKey(
       doc(db, 'publicKeys', userId),
       (snap) => {
         const key = snap.data()?.key;
-        if (key instanceof Bytes) callback(key.toUint8Array());
+        if (key instanceof Bytes) {
+          const bytes = key.toUint8Array();
+          isTrustedKey(userId, bytes);
+          callback(bytes);
+        }
         else if (!snap.metadata.fromCache) callback(null);
       },
       onSnapshotError('onPublicKey')
     )
   );
+}
+
+function followDirectory(viewerId: string, emit: () => void) {
+  const subscriptions = new Map<string, Unsubscribe>();
+  const stopTrust = onTrustChange((id) => {
+    if (subscriptions.has(id)) emit();
+  });
+  return {
+    update(ids: Iterable<string>) {
+      const current = new Set(viewerId ? ids : []);
+      current.delete(viewerId);
+      for (const [id, stop] of subscriptions) {
+        if (current.has(id)) continue;
+        stop();
+        subscriptions.delete(id);
+      }
+      for (const id of current) {
+        if (!subscriptions.has(id)) subscriptions.set(id, onPublicKey(viewerId, id, () => {}));
+      }
+    },
+    stop() {
+      stopTrust();
+      subscriptions.forEach((stop) => stop());
+    },
+  };
+}
+
+function onTrustedDocument(
+  ref: DocumentReference,
+  ownerId: string,
+  viewerId: string,
+  label: string,
+  callback: (data: DocumentData | undefined) => void
+): Unsubscribe {
+  let latest: DocumentData | undefined;
+  const directory = followDirectory(viewerId, () => {
+    if (latest) callback(latest);
+  });
+  const stopSnapshot = onSnapshot(
+    ref,
+    (snap) => {
+      latest = snap.data();
+      directory.update(latest?.envelope || latest?.currentSignal ? [ownerId] : []);
+      callback(latest);
+    },
+    onSnapshotError(label)
+  );
+  return () => {
+    directory.stop();
+    stopSnapshot();
+  };
 }
 
 // ─── User Profile ────────────────────────────────────
@@ -337,20 +393,23 @@ export function onUserProfile(
   callback: (profile: UserProfile | null) => void
 ): Unsubscribe {
   return withViewer((viewerId, me) =>
-    onSnapshot(
+    onTrustedDocument(
       userRef(userId),
-      (snap) => {
-        if (!snap.exists()) return callback(null);
+      userId,
+      viewerId,
+      'onUserProfile',
+      (data) => {
+        if (!data) return callback(null);
         const signal = openValue<SealedSignal>(
-          snap.data().currentSignal,
+          data.currentSignal,
           `signal:${userId}`,
           userId,
           viewerId,
           me
         );
         callback({
-          id: snap.id,
-          ...snap.data(),
+          id: userId,
+          ...data,
           currentSignal:
             signal && typeof signal.expiresAt === 'number'
               ? {
@@ -360,8 +419,7 @@ export function onUserProfile(
                 }
               : null,
         } as UserProfile);
-      },
-      onSnapshotError('onUserProfile')
+      }
     )
   );
 }
@@ -505,11 +563,13 @@ export function onLocation(
   callback: (location: LocationPresence | null) => void
 ): Unsubscribe {
   return withViewer((viewerId, me) =>
-    onSnapshot(
+    onTrustedDocument(
       doc(db, 'locations', userId),
-      (snap) => {
-        if (!snap.exists()) return callback(null);
-        const data = snap.data();
+      userId,
+      viewerId,
+      'onLocation',
+      (data) => {
+        if (!data) return callback(null);
         // Automatic server deletion needs a paid plan, so enforce the 24-hour
         // limit here: an app closed inside a spot leaves a record behind.
         if (data.expireAt && data.expireAt.toMillis() < Date.now()) return callback(null);
@@ -529,8 +589,7 @@ export function onLocation(
           updatedAt: data.updatedAt,
           expireAt: data.expireAt,
         });
-      },
-      onSnapshotError('onLocation')
+      }
     )
   );
 }
@@ -672,17 +731,22 @@ export function onChats(
       });
       callback(chats);
     };
-    const stopTrust = onTrustChange(emit);
+    const directory = followDirectory(userId, emit);
     const stopSnapshot = onSnapshot(
       q,
       (snap) => {
         docs = snap.docs;
+        directory.update(docs.flatMap((d) => {
+          const data = d.data();
+          const senderId = openField(data.lastMessage, userId, me, `chat:${d.id}`)?.senderId;
+          return senderId && data.memberIds?.includes(senderId) ? [senderId] : [];
+        }));
         emit();
       },
       onSnapshotError('onChats')
     );
     return () => {
-      stopTrust();
+      directory.stop();
       stopSnapshot();
     };
   });
@@ -693,16 +757,25 @@ export function onChatSummary(
   viewerId: string,
   callback: (chat: ChatSummary | null) => void
 ): Unsubscribe {
-  return withIdentity(viewerId, (me) =>
-    onSnapshot(
+  return withIdentity(viewerId, (me) => {
+    let latest: QueryDocumentSnapshot | undefined;
+    const stopTrust = onTrustChange(() => {
+      if (latest) callback(decodeChat(latest.id, latest.data(), viewerId, me));
+    });
+    const stopSnapshot = onSnapshot(
       doc(db, 'chats', chatId),
       (snap) => {
-        if (!snap.exists()) return callback(null);
-        callback(decodeChat(snap.id, snap.data(), viewerId, me));
+        latest = snap.exists() ? snap : undefined;
+        if (!latest) return callback(null);
+        callback(decodeChat(latest.id, latest.data(), viewerId, me));
       },
       onSnapshotError('onChatSummary')
-    )
-  );
+    );
+    return () => {
+      stopTrust();
+      stopSnapshot();
+    };
+  });
 }
 
 export function onMessages(
@@ -817,15 +890,24 @@ function onBroadcastQuery(
   label: string,
   callback: (broadcasts: Broadcast[]) => void
 ): Unsubscribe {
-  return withViewer((viewerId, me) =>
-    onSnapshot(
+  return withViewer((viewerId, me) => {
+    let docs: QueryDocumentSnapshot[] = [];
+    const emit = () => callback(decodeBroadcasts(docs, viewerId, me));
+    const directory = followDirectory(viewerId, emit);
+    const stopSnapshot = onSnapshot(
       q,
       (snap) => {
-        callback(decodeBroadcasts(snap.docs, viewerId, me));
+        docs = snap.docs;
+        directory.update(docs.map((d) => d.data().createdBy));
+        emit();
       },
       onSnapshotError(label)
-    )
-  );
+    );
+    return () => {
+      directory.stop();
+      stopSnapshot();
+    };
+  });
 }
 
 export function onMyBroadcasts(

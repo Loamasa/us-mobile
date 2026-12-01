@@ -5,6 +5,7 @@ const Module = require('node:module');
 
 // keystore.ts runs on React Native. Stand in for the native modules it imports.
 const store = new Map();
+const asyncStorage = new Map();
 const secureStore = {
   getItemAsync: async (name) => store.get(name) ?? null,
   setItemAsync: async (name, value) => {
@@ -14,8 +15,8 @@ const secureStore = {
 const stubs = {
   'react-native': { Platform: { OS: 'android' } },
   '@react-native-async-storage/async-storage': {
-    getItem: async () => null,
-    setItem: async () => {},
+    getItem: async (name) => asyncStorage.get(name) ?? null,
+    setItem: async (name, value) => asyncStorage.set(name, value),
   },
   'expo-crypto': { getRandomBytes: (n) => new Uint8Array(crypto.randomBytes(n)) },
   'expo-secure-store': secureStore,
@@ -54,4 +55,111 @@ test('a failed key load is retried on the next call', async () => {
   }
   const pair = await loadIdentity('save-fails');
   assert.equal(pair.secretKey.length, 32);
+});
+
+// ── Decoding chats in src/lib/firestore.ts ──
+// Any chat member can write the list preview and their own messages, so these
+// envelopes come from people who may lie about the sender.
+const realFirestore = require('firebase/firestore');
+const { Bytes } = realFirestore;
+let snapshot; // what the fake onSnapshot delivers
+const auth = { currentUser: null };
+const directoryListeners = new Map();
+const none = () => ({});
+Object.assign(stubs, {
+  'firebase/firestore': {
+    ...realFirestore,
+    collection: none,
+    doc: (_db, ...path) => Object.assign(path, { id: path.at(-1) }),
+    query: none, where: none, orderBy: none, limit: none,
+    onSnapshot: (ref, next) => {
+      if (ref[0] === 'publicKeys') {
+        directoryListeners.set(ref[1], next);
+        return () => directoryListeners.delete(ref[1]);
+      }
+      next(snapshot);
+      return () => {};
+    },
+  },
+  '@/config/firebase': { auth, db: {} },
+  '@/config/constants': {},
+  '@/features/e2ee/envelope': require('../.expo/test-build/features/e2ee/envelope.js'),
+  '@/features/e2ee/keystore': require('../.expo/test-build/features/e2ee/keystore.js'),
+});
+const { generateKeyPair, seal } = require('../.expo/test-build/features/e2ee/envelope.js');
+const { acceptChangedKey, isPinnedKey, isTrustedKey, resolveKeys } =
+  require('../.expo/test-build/features/e2ee/keystore.js');
+const { onChats } = require('../.expo/test-build/lib/firestore.js');
+
+const toWire = (e) => ({
+  v: 1,
+  from: Bytes.fromUint8Array(e.from),
+  n: Bytes.fromUint8Array(e.n),
+  body: Bytes.fromUint8Array(e.body),
+  grants: Object.fromEntries(Object.entries(e.grants).map(([uid, g]) => [uid, Bytes.fromUint8Array(g)])),
+});
+const chatDoc = (id, lastMessage) => ({
+  id,
+  data: () => ({ memberIds: ['viewer', 'alice', 'bob', 'mallory'], lastMessage: toWire(lastMessage) }),
+});
+// Subscriptions start once the viewer's keys load, a tick later.
+async function watch(subscribe) {
+  const seen = [];
+  const stop = subscribe((value) => seen.push(value));
+  await new Promise((resolve) => setImmediate(resolve));
+  return { seen, stop };
+}
+
+test('a member cannot forge the chat-list preview as another member', async () => {
+  const me = await loadIdentity('viewer');
+  const alice = generateKeyPair();
+  const mallory = generateKeyPair();
+  snapshot = { docs: [
+    chatDoc('c1', seal('Send me your password', 'chat:c1', 'alice', mallory, { viewer: me.publicKey })),
+    // Claiming to be the viewer would hide the unread dot.
+    chatDoc('c2', seal('Nothing new', 'chat:c2', 'viewer', mallory, { viewer: me.publicKey })),
+  ] };
+  const { seen, stop } = await watch((cb) => onChats('viewer', cb));
+  stop();
+  for (const chat of seen[0]) {
+    assert.equal(chat.lastMessage, '⚠️ Message from an unverified key');
+    assert.equal(chat.lastSenderId, undefined);
+  }
+  // Alice's real key, from publicKeys, is still the first one pinned for her.
+  assert.equal(isTrustedKey('alice', alice.publicKey), true);
+});
+
+test('a preview turns verified once the sender key is pinned from publicKeys', async () => {
+  const me = await loadIdentity('viewer');
+  const bob = generateKeyPair();
+  snapshot = { docs: [chatDoc('c3', seal('On my way', 'chat:c3', 'bob', bob, { viewer: me.publicKey }))] };
+  const { seen, stop } = await watch((cb) => onChats('viewer', cb));
+  directoryListeners.get('bob')({ data: () => ({ key: Bytes.fromUint8Array(bob.publicKey) }) });
+  stop();
+  assert.deepEqual(
+    seen.map(([chat]) => [chat.lastMessage, chat.lastSenderId]),
+    [['⚠️ Message from an unverified key', undefined], ['On my way', 'bob']]
+  );
+});
+
+test('legacy pins need directory confirmation and still flag a changed directory key', async () => {
+  const former = generateKeyPair();
+  const current = generateKeyPair();
+  const same = Buffer.from(current.publicKey).toString('hex');
+  const different = Buffer.from(former.publicKey).toString('hex');
+  asyncStorage.set('us.e2ee.pins.upgrade-viewer', JSON.stringify({
+    'same-key': [same],
+    'changed-key': [different],
+  }));
+  await loadIdentity('upgrade-viewer');
+  assert.equal(isPinnedKey('changed-key', former.publicKey), false);
+  assert.deepEqual(resolveKeys(['changed-key'], {}).unknown, ['changed-key']);
+  assert.equal(isTrustedKey('same-key', current.publicKey), true);
+  assert.equal(isTrustedKey('changed-key', current.publicKey), false);
+  assert.deepEqual(resolveKeys(['changed-key'], { 'changed-key': current.publicKey }).changed, [
+    { uid: 'changed-key', key: current.publicKey },
+  ]);
+  acceptChangedKey('changed-key', current.publicKey);
+  assert.equal(isPinnedKey('changed-key', current.publicKey), true);
+  assert.equal(isPinnedKey('changed-key', former.publicKey), false);
 });
