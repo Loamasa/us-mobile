@@ -4,6 +4,11 @@
 > diet) — STATUS.md now carries only current state. New session entries land HERE; STATUS.md
 > gets the updated state. Entries below the move are verbatim from STATUS.md.
 
+## 2026-12-02 — All branches merged into fel/phase1
+- **Checked** every local and remote branch, worktree and stash against `fel/phase1`. No uncommitted work, no stashes, one worktree. Only `main` held unmerged work: 3 commits (`claude/project-thread-zw3wvs` is already inside it). `cl/dreamy-dirac-ju2j20`, `claude/project-thread-03eqlp`, `feat/group-chat`, `omni/see-if-this-project-is-ready-for-d9e6b4`, `prel/great-faraday-hscinl`, `prel/hopeful-goodall-bbm8io`, `prel/zealous-curie-u46z05` were already in `fel/phase1`.
+- **Merged `main`**, keeping `fel/phase1` for everything the MapLibre commit (`e112975`, PR #6) touched (user decision): Android keeps the OSM shim already in APK `c15413c4`, no new APK; Expo owner stays `fsopelsa`. MapLibre is not lost: it stays in git history at `e112975` if wanted later.
+- `main`'s first-APK release checklist (`4d8643f`, `3448b3c`) moved to `docs/archive/2026-11-21-release-checklist-first-apk.md` with a not-current note: it was written for a MapLibre build under `lomasas-team`, and the first APK shipped differently on 2026-11-28.
+
 ## 2026-11-30 — STATUS open items re-checked
 - Done items moved out of "Open — needs you": tester accounts, guest/sign-up decision, old Firebase test projects (no longer in `firebase projects:list`).
 - APK `c15413c4` out with one friend since 2026-11-28; own-phone smoke test still open.
