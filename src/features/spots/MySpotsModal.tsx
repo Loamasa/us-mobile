@@ -20,7 +20,6 @@ import {
     createUserSpot,
     updateUserSpot,
     deleteUserSpot,
-    toggleUserSpot,
 } from '@/lib/firestore';
 import {
     COLORS,
@@ -293,7 +292,7 @@ export default function MySpotsModal({ visible, onClose }: MySpotsModalProps) {
     const handleToggle = async (spot: UserSpot) => {
         if (!userId) return;
         try {
-            await toggleUserSpot(userId, spot.id, !spot.isActive);
+            await updateUserSpot(userId, spot.id, { isActive: !spot.isActive });
         } catch (err) {
             console.error('Toggle spot failed:', err);
         }

@@ -376,6 +376,7 @@ export default function MapScreen() {
       router.push(`/chat/${b.chatId}`);
       return;
     }
+    if (b.createdBy !== userId) return;
     setOpeningChat(true);
     try {
       const chatId = await getOrCreateGroupChat({

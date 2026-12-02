@@ -303,7 +303,7 @@ export default function BroadcastCard({
         ) : mode === 'MEMBER' ? (
           <>
             {/* A solo gathering has no crew to chat with. */}
-            {memberIds.length >= 2 && (
+            {memberIds.length >= 2 && (isCreator || !!broadcast.chatId) && (
               <TouchableOpacity
                 activeOpacity={0.85}
                 disabled={busy}

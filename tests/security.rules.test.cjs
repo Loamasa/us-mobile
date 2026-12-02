@@ -129,6 +129,20 @@ test('a recipient can accept a real request and create both friend records', asy
   assert.deepEqual({ accept: status, read: await read(`locations/${alice.localId}`, dana.idToken) }, { accept: 200, read: 200 });
 });
 
+// ── Profiles: a handle belongs to whoever reserved it ──
+test('a new profile cannot claim a handle someone else reserved', async () => {
+  const handle = `${prefix}-taken`;
+  await fixture(`handles/${handle}`, { userId: alice.localId });
+  const guest = await account('impostor');
+  assert.equal(await write(`users/${guest.localId}`, { displayName: 'Alice', handle }, guest.idToken), 403);
+});
+test('a new profile can use a handle its owner reserved first', async () => {
+  const handle = `h${randomUUID().replace(/-/g, '').slice(0, 20)}`;
+  const user = await account('newcomer');
+  assert.equal(await write(`handles/${handle}`, { userId: user.localId }, user.idToken), 200);
+  assert.equal(await write(`users/${user.localId}`, { displayName: 'Newcomer', handle }, user.idToken), 200);
+});
+
 // ── Friend requests ──
 test('nobody can send a friend request to themselves', async () => {
   assert.equal(await write(`users/${bob.localId}/friendRequests/${prefix}-self`, request(bob, bob, 'PENDING'), bob.idToken), 403);
@@ -170,7 +184,41 @@ test('a stranger cannot pre-create a DM between two other people', async () => {
   assert.equal(await create(chat('DM', [a, b, carol.localId], carol.localId), carol.idToken), 403, 'stranger added to the DM');
   assert.equal(await create(chat('DM', [carol.localId], carol.localId), carol.idToken), 403, 'stranger blocks the DM');
   assert.equal(await create(chat('GROUP', [carol.localId, a, b], carol.localId), carol.idToken), 403, 'stranger disguises it as a group');
-  assert.equal(await create(chat('DM', [a, b], alice.localId), alice.idToken), 200, 'a real participant creates it');
+  await fixture(`users/${alice.localId}/friends/${bob.localId}`, { status: 'ACTIVE' });
+  assert.equal(await create(chat('DM', [a, b], alice.localId), alice.idToken), 200, 'a friend creates it');
+});
+
+test('new chat membership requires every invitee to be a friend of the creator', async () => {
+  const [a, b] = [carol.localId, dana.localId].sort();
+  const dm = `chats/dm_${a}_${b}`;
+  const group = `chats/${prefix}-friend-group`;
+  paths.push(dm, group);
+  const create = (path, type, memberIds) => commit(path, {
+    type, memberIds, createdBy: carol.localId, name: null, avatarUrl: null,
+    lastMessage: null, lastMessageAt: null,
+  }, carol.idToken, ['createdAt']);
+  const dmWithoutFriend = await create(dm, 'DM', [a, b]);
+  await fixture(`users/${carol.localId}/friends/${dana.localId}`, { status: 'ACTIVE' });
+  const groupWithoutFriend = await create(group, 'GROUP', [carol.localId, dana.localId, bob.localId]);
+  assert.deepEqual([dmWithoutFriend, groupWithoutFriend], [403, 403]);
+  assert.equal(await create(dm, 'DM', [a, b]), 200);
+  await fixture(`users/${carol.localId}/friends/${bob.localId}`, { status: 'ACTIVE' });
+  assert.equal(await create(group, 'GROUP', [carol.localId, dana.localId, bob.localId]), 200);
+});
+
+test('a new group can include ten friends within the rules lookup limit', async () => {
+  const friends = Array.from({ length: 11 }, (_, i) => `${prefix}-peer-${i}`);
+  for (const id of friends) {
+    await fixture(`users/${dana.localId}/friends/${id}`, { status: 'ACTIVE' });
+  }
+  const path = `chats/${prefix}-large-group`;
+  paths.push(path);
+  const create = (members) => commit(path, {
+    type: 'GROUP', memberIds: [dana.localId, ...members], createdBy: dana.localId,
+    name: null, avatarUrl: null, lastMessage: null, lastMessageAt: null,
+  }, dana.idToken, ['createdAt']);
+  assert.equal(await create(friends), 403);
+  assert.equal(await create(friends.slice(0, 10)), 200);
 });
 test('messages must be encrypted and only members can send them', async () => {
   const chatPath = await fixture(`chats/${prefix}-messages`, { createdBy: alice.localId, memberIds: [alice.localId] });

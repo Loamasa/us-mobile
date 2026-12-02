@@ -103,7 +103,8 @@ async function getDoc(docPath, idToken) {
   const res = await fetch(`${DOCS}/${docPath}`, {
     headers: { Authorization: `Bearer ${idToken}` },
   });
-  return res.status; // 200 exists, 404 missing, 403 denied
+  // status: 200 exists, 404 missing, 403 denied
+  return { status: res.status, fields: res.ok ? (await res.json()).fields : null };
 }
 
 async function createDoc(docPath, fields, idToken) {
@@ -202,21 +203,28 @@ async function main() {
       }
     }
 
+    // Handle first: the rules only accept a profile whose handle this account
+    // owns. Create only if missing (rules allow create, not update).
+    const handleDoc = await getDoc(`handles/${handle}`, idToken);
+    if (handleDoc.status === 404) {
+      await createDoc(`handles/${handle}`, { userId: { stringValue: uid } }, idToken);
+      state += ' +handle';
+    } else if (handleDoc.status !== 200) {
+      results.push({ accountId, state: `❌ handle read → ${handleDoc.status} (rules deployed?)` });
+      continue;
+    } else if (handleDoc.fields?.userId?.stringValue !== uid) {
+      results.push({ accountId, state: `❌ handle @${handle} belongs to another account` });
+      continue;
+    }
+
     // Profile — create only if missing (never clobber a tester's edits)
-    const profileStatus = await getDoc(`users/${uid}`, idToken);
+    const profileStatus = (await getDoc(`users/${uid}`, idToken)).status;
     if (profileStatus === 404) {
       await createDoc(`users/${uid}`, profileFields(displayName, handle), idToken);
       state += ' +profile';
     } else if (profileStatus !== 200) {
       results.push({ accountId, state: `❌ profile read → ${profileStatus} (rules deployed?)` });
       continue;
-    }
-
-    // Handle — create only if missing (rules allow create, not update)
-    const handleStatus = await getDoc(`handles/${handle}`, idToken);
-    if (handleStatus === 404) {
-      await createDoc(`handles/${handle}`, { userId: { stringValue: uid } }, idToken);
-      state += ' +handle';
     }
 
     csv.set(accountId, { accountId, email, password, uid, handle, displayName });

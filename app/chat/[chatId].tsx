@@ -112,12 +112,13 @@ export default function ChatDetailScreen() {
   }, [chatId, userId, lastMessageMillis]);
 
   // Subscribe to each member's profile for name + avatar resolution.
+  const memberProfileKey = [...(chat?.memberIds ?? [])].sort().join('|');
   useEffect(() => {
-    if (!chat?.memberIds?.length) {
+    if (!memberProfileKey) {
       setMembers({});
       return;
     }
-    const unsubs = chat.memberIds.map((id) =>
+    const unsubs = memberProfileKey.split('|').map((id) =>
       onUserProfile(id, (profile) => {
         setMembers((prev) => {
           if (!profile) return prev;
@@ -126,7 +127,7 @@ export default function ChatDetailScreen() {
       })
     );
     return () => unsubs.forEach((u) => u());
-  }, [chat?.memberIds]);
+  }, [memberProfileKey]);
 
   const peerId = useMemo(() => {
     if (!chat || chat.type !== 'DM' || !userId) return null;

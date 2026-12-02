@@ -78,7 +78,10 @@ export default function SettingsScreen() {
   };
 
   const handleSignOut = () => {
-    Alert.alert('Sign Out', 'Are you sure?', [
+    const message = auth.currentUser?.isAnonymous
+      ? 'Signing out means you will permanently lose access to your guest account, including your friends and chats.'
+      : 'Are you sure?';
+    Alert.alert('Sign Out', message, [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Sign Out',

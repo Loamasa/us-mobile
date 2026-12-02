@@ -57,6 +57,7 @@
 
 ## Encryption
 - User content only exists as envelopes in Firestore; `src/lib/firestore.ts` decodes, screens see plain values. Rules refuse plain text, so new stored text must go through `sealValue`/`openValue`.
+- Keys pin only from `publicKeys` (`onPublicKey`, `trustedKeysFor` → `isTrustedKey`). Envelope checks use `isPinnedKey`, which never pins. A reader that shows someone's sealed data must follow their `publicKeys` doc (`followDirectory`), or it stays "unverified".
 - Seeded personas use fixed keys (`devKeyPair`) so `npm run seed` can encrypt fixtures. `seed` runs `build:checks` first. Verify scripts decode via `src/dev/devDecode.js`.
 - Rules tests: `createdAt`/`lastMessageAt`/`updatedAt` must equal `request.time`, so REST writes need `updateTransforms` (see `commit` in `tests/security.rules.test.cjs`).
 - `friendRequests` create checks the recipient's `settings.allowFriendRequests` via `acceptsFriendRequests()`: a missing profile or setting counts as allowed (default).

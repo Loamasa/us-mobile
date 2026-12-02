@@ -41,7 +41,7 @@ Server need these to work. Anyone with database access can see them:
 
 Server hand out public keys, so bad server could hand out its own. Defence:
 
-- First key seen for a person = pinned on your phone.
+- First key seen in a person's `publicKeys` doc = pinned on your phone. A key inside a message never gets pinned, because any chat member can write one.
 - Key changes → chat warns and blocks sending until you tap OK.
 - Safety code in chat info. Same code on both phones = no one in the middle. Compare in person or on a call.
 - Without comparing codes, the very first key is trust-on-first-use.

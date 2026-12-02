@@ -180,7 +180,7 @@ export default function ChatInfoSheet({
     const profile = members[id];
     const { label, live } = presenceLine(id);
     const isFriend = friendIds.has(id);
-    const showMessage = chat.type === 'GROUP' && id !== viewerId;
+    const showMessage = chat.type === 'GROUP' && id !== viewerId && isFriend;
 
     return (
       <View className="items-center pt-2">
