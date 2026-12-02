@@ -5,6 +5,9 @@
 
 ## Last Updated
 2026-12-01 — Review findings 1–9 fixed on the branch (rules + client). Not yet deployed.
+2026-12-02 — `main` merged into `fel/phase1`: every branch's work is now in this line. Kept the OSM map shim and Expo `fsopelsa`; `main`'s MapLibre swap (PR #6) was left out on purpose ([changelog](docs/CHANGELOG.md)).
+
+2026-11-30 — Open items re-checked against the code and backend; done items moved out.
 
 ## Now
 **Milestone 1 — Friends chat.** Tester APK `c15413c4` (guest sign-in, OSM map) is out with one friend since 2026-11-28. Next: collect their feedback, smoke-test on your own phone, then invite more friends.

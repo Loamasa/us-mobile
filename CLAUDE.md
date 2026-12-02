@@ -8,7 +8,7 @@ Read `PLAN.md` (current milestone — build only what it needs), `STATUS.md` and
 - Update `.context/memory.md` when discovering gotchas — it is the single committed gotchas file (mirror collapsed 2026-06-11).
 - Always tell the user when you update these files.
 - Docs: short, plain words. One fact in one place — link, don't copy. Every command lives in README `## Commands`.
-- Current branch: `fel/phase1`. Never pick branch names yourself. Leave changes uncommitted for review unless asked to commit. Never push unless told to.
+- Current branch: `fel/phase1`. Ask before creating a branch; name it `fel/<topic>`, or `fel/<topic>/<Name>` when one topic has several branches (e.g. `fel/feature/CommunityTab`). Leave changes uncommitted for review unless asked to commit. Never push unless told to.
 
 ## Commands
 Full list: `README.md` → Commands. Most used:

@@ -44,7 +44,7 @@ chore(deps): upgrade expo-location to 17.x
 
 1. **Commit directly on `main`** when a milestone is done and verified —
    `npx tsc --noEmit` must pass first. Don't ask; don't batch unrelated work.
-2. **Feature branch (`type/short-description`, e.g. `feat/phase1-map-ui`) only for
+2. **Feature branch (`fel/<topic>` or `fel/<topic>/<Name>`, e.g. `fel/feature/CommunityTab`; ask first) only for
    multi-session work** that would leave `main` broken between sessions; fast-forward
    into `main` when done. No PRs, no squash merges.
 3. Don't push unless asked.
