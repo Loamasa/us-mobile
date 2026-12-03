@@ -7,7 +7,6 @@ import {
     ScrollView,
     Modal,
     Alert,
-    Platform,
 } from 'react-native';
 import { BlurView } from 'expo-blur';
 import { GeoPoint } from 'firebase/firestore';
@@ -28,6 +27,7 @@ import {
     DEFAULT_SPOT_RADIUS,
 } from '@/config/constants';
 import { DARK_MAP_STYLE } from '@/config/mapStyles';
+import MyLocationDot from '@/components/map/MyLocationDot';
 import { useEffect } from 'react';
 import {
     formatSchedule,
@@ -372,27 +372,7 @@ export default function MySpotsModal({ visible, onClose }: MySpotsModalProps) {
                             </View>
                         </Marker>
 
-                        {/* The OSM shim (web + Android) has no showsUserLocation
-                            layer — draw the dot ourselves. iOS keeps the built-in
-                            layer (a custom marker there would hit the Fabric
-                            clipping bug). */}
-                        {Platform.OS !== 'ios' && myPosition && (
-                            <Marker
-                                coordinate={{ latitude: myPosition.lat, longitude: myPosition.lng }}
-                                anchor={{ x: 0.5, y: 0.5 }}
-                            >
-                                <View
-                                    style={{
-                                        width: 14,
-                                        height: 14,
-                                        borderRadius: 7,
-                                        backgroundColor: COLORS.signal,
-                                        borderWidth: 2,
-                                        borderColor: '#fff',
-                                    }}
-                                />
-                            </Marker>
-                        )}
+                        <MyLocationDot position={myPosition} />
                     </MapView>
 
                     {/* My-location: center the camera on the user (never moves the pin) */}

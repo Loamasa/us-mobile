@@ -18,6 +18,7 @@ import { auth } from '@/config/firebase';
 import { createUserSpot } from '@/lib/firestore';
 import { GlowBlob } from '@/components/auth/AuthLayout';
 import { NavigationIcon } from '@/components/ui/icons';
+import MyLocationDot from '@/components/map/MyLocationDot';
 import RadiusChips from '@/features/spots/RadiusChips';
 import ScheduleFields from '@/features/spots/ScheduleFields';
 import { normalizeTime } from '@/features/spots/spotSchedule';
@@ -67,6 +68,8 @@ export default function SpotsScreen() {
   const [draftCoord, setDraftCoord] = useState<{ lat: number; lng: number } | null>(null);
   const [draftError, setDraftError] = useState('');
   const [saving, setSaving] = useState(false);
+  // Last GPS fix, drawn by MyLocationDot (the OSM shim ignores showsUserLocation).
+  const [myPosition, setMyPosition] = useState<{ lat: number; lng: number } | null>(null);
   const mapRef = useRef<MapView>(null);
   const router = useRouter();
 
@@ -94,7 +97,10 @@ export default function SpotsScreen() {
     (async () => {
       try {
         const fix = await getQuietFix();
-        if (fix) animateTo(fix.lat, fix.lng);
+        if (fix) {
+          setMyPosition(fix);
+          animateTo(fix.lat, fix.lng);
+        }
       } catch {
         // No GPS (web preview, airplane mode) — keep the default region.
       }
@@ -109,7 +115,10 @@ export default function SpotsScreen() {
         if (req.status !== 'granted') return;
         fix = await getQuietFix();
       }
-      if (fix) animateTo(fix.lat, fix.lng);
+      if (fix) {
+        setMyPosition(fix);
+        animateTo(fix.lat, fix.lng);
+      }
     } catch {
       // GPS unavailable — leave the camera where it is.
     }
@@ -267,6 +276,8 @@ export default function SpotsScreen() {
               strokeWidth={1}
             />
           ))}
+          {/* Last child, so it draws above spots and friends. */}
+          <MyLocationDot position={myPosition} />
         </MapView>
 
         {/* Find-me — centers the camera, never places a spot */}

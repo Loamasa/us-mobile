@@ -33,6 +33,7 @@ import FriendMarker from '@/components/map/FriendMarker';
 import ClusterMarker from '@/components/map/ClusterMarker';
 import ClusterCard from '@/components/map/ClusterCard';
 import FriendCard from '@/components/map/FriendCard';
+import MyLocationDot from '@/components/map/MyLocationDot';
 import ActiveSignalHUD from '@/features/signals/ActiveSignalHUD';
 import SignalModal from '@/features/signals/SignalModal';
 import { useBroadcasts } from '@/features/broadcasts/useBroadcasts';
@@ -592,6 +593,8 @@ export default function MapScreen() {
             }}
           />
         ))}
+        {/* Last child, so it draws above spots and friends. */}
+        <MyLocationDot position={ghostMode ? null : userLocation} />
       </MapView>
     );
   };
