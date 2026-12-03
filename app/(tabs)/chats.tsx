@@ -8,6 +8,7 @@ import {
   Modal,
   Alert,
   Pressable,
+  Share,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { onAuthStateChanged } from 'firebase/auth';
@@ -119,6 +120,8 @@ export default function ChatsScreen() {
   // Set to the @handle after a request goes out — swaps the modal body to a
   // styled success state (no native Alert), then auto-dismisses.
   const [addSuccess, setAddSuccess] = useState<string | null>(null);
+  // Own handle, so the Add Friend sheet can offer it for sharing.
+  const [myHandle, setMyHandle] = useState<string | null>(null);
 
   // Single Messenger-style composer: pick 1+ friends in a "To:" list.
   // 1 selected → DM, 2+ → group (optional name).
@@ -198,6 +201,18 @@ export default function ChatsScreen() {
     );
     return () => unsubs.forEach((u) => u());
   }, [profileIdKey]);
+
+  useEffect(() => {
+    if (!userId) return;
+    return onUserProfile(userId, (p) => setMyHandle(p?.handle ?? null));
+  }, [userId]);
+
+  const shareMyHandle = () => {
+    if (!myHandle) return;
+    Share.share({ message: `Add me on us: @${myHandle}` }).catch(() =>
+      Alert.alert('Could not open sharing', `Your handle is @${myHandle}`)
+    );
+  };
 
   // Same locations as the map, so the two can never disagree. Only friends'
   // locations are readable, so a non-friend DM peer simply has no presence.
@@ -472,6 +487,8 @@ export default function ChatsScreen() {
           <TouchableOpacity
             onPress={openCompose}
             style={{ padding: 8 }}
+            accessibilityRole="button"
+            accessibilityLabel="New message"
             hitSlop={8}
           >
             <MessageSquareIcon size={22} color={COLORS.fog} />
@@ -479,6 +496,8 @@ export default function ChatsScreen() {
           <TouchableOpacity
             onPress={() => setShowAddModal(true)}
             style={{ padding: 8 }}
+            accessibilityRole="button"
+            accessibilityLabel="Add friend"
             hitSlop={8}
           >
             <UserPlusIcon size={20} color={COLORS.fog} />
@@ -486,6 +505,8 @@ export default function ChatsScreen() {
           <TouchableOpacity
             style={{ padding: 8 }}
             onPress={() => router.push('/(tabs)/settings')}
+            accessibilityRole="button"
+            accessibilityLabel="Settings"
             hitSlop={8}
           >
             <SettingsIcon size={22} color="rgba(242,244,246,0.5)" />
@@ -580,11 +601,12 @@ export default function ChatsScreen() {
               ? 'Try a different search'
               : friends.length > 0
                 ? 'Start a conversation with a friend'
-                : 'Add your first friend by their @handle — ask them for it.'}
+                : 'Add your first friend by their @handle, or share yours so they can add you.'}
           </Text>
           {!searchQuery && (
             <TouchableOpacity
               onPress={friends.length > 0 ? openCompose : () => setShowAddModal(true)}
+              accessibilityRole="button"
               style={{
                 backgroundColor: COLORS.signal,
                 borderRadius: 999,
@@ -754,6 +776,21 @@ export default function ChatsScreen() {
 
             {addError ? (
               <Text className="text-red-400 text-sm text-center mb-4">{addError}</Text>
+            ) : null}
+
+            {myHandle ? (
+              <TouchableOpacity
+                onPress={shareMyHandle}
+                accessibilityRole="button"
+                accessibilityLabel={`Share your handle @${myHandle}`}
+                className="bg-glass border border-glass-border rounded-2xl px-4 py-3 mb-4 flex-row items-center justify-between"
+              >
+                <Text className="text-fog/50 text-sm">
+                  Or let them add you:{' '}
+                  <Text selectable className="text-fog font-semibold">@{myHandle}</Text>
+                </Text>
+                <Text className="text-signal text-sm font-bold">Share</Text>
+              </TouchableOpacity>
             ) : null}
 
             <View className="flex-row gap-3">
