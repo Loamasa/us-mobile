@@ -17,6 +17,11 @@ export const COLORS = {
 // src/dev/provisionTesters.js. .test is RFC-reserved — no mail is ever sent.
 export const TESTER_EMAIL_DOMAIN = 'us.test';
 
+// "Continue as guest" on the sign-in screen. Off for the first tester round
+// (2026-12-03): new people get tester accounts until invite sign-up exists.
+// Existing guest sessions keep working either way.
+export const GUEST_SIGN_IN_ENABLED = false;
+
 // Where the in-app "Report a Bug" row and the privacy notice point. The
 // project owner's address (same account that owns the Firebase project).
 export const SUPPORT_EMAIL = 'pal.schakonat@gmail.com';

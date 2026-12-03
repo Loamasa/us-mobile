@@ -5,7 +5,7 @@ import { signInAnonymously, signInWithEmailAndPassword } from 'firebase/auth';
 import { collection, getDocs, limit, query } from 'firebase/firestore';
 import * as Location from 'expo-location';
 import { auth, db } from '@/config/firebase';
-import { TESTER_EMAIL_DOMAIN } from '@/config/constants';
+import { GUEST_SIGN_IN_ENABLED, TESTER_EMAIL_DOMAIN } from '@/config/constants';
 import AuthLayout from '@/components/auth/AuthLayout';
 import ensureGuestProfile from '@/features/auth/ensureGuestProfile';
 import { UserIcon, ShieldIcon } from '@/components/ui/icons';
@@ -163,19 +163,21 @@ export default function SignInScreen() {
           You can change your display name anytime in Settings → My Account.
         </Text>
 
-        <Pressable
-          onPress={handleGuest}
-          disabled={loading}
-          accessibilityRole="button"
-          className="mt-6 py-3 rounded-2xl border border-glass-border items-center"
-        >
-          <Text className="text-fog/70 text-sm font-bold uppercase tracking-[2px]">
-            Continue as guest
-          </Text>
-          <Text className="text-fog/30 text-[10px] mt-1">
-            No password. Signing out deletes access to this account.
-          </Text>
-        </Pressable>
+        {GUEST_SIGN_IN_ENABLED ? (
+          <Pressable
+            onPress={handleGuest}
+            disabled={loading}
+            accessibilityRole="button"
+            className="mt-6 py-3 rounded-2xl border border-glass-border items-center"
+          >
+            <Text className="text-fog/70 text-sm font-bold uppercase tracking-[2px]">
+              Continue as guest
+            </Text>
+            <Text className="text-fog/30 text-[10px] mt-1">
+              No password. Signing out deletes access to this account.
+            </Text>
+          </Pressable>
+        ) : null}
 
         {/* Error */}
         {error ? (
