@@ -4,6 +4,7 @@
 > History: [docs/CHANGELOG.md](docs/CHANGELOG.md). Gotchas: [.context/memory.md](.context/memory.md).
 
 ## Last Updated
+2026-12-03 — Guest sign-in fix (`efc8dfc`), own location dot on the Android map, and a Share-your-handle button in Add Friend added to `fel/phase1`, uncommitted ([changelog](docs/CHANGELOG.md)).
 2026-12-02 — `main` merged into `fel/phase1`: every branch's work is now in this line. Kept the OSM map shim and Expo `fsopelsa`; `main`'s MapLibre swap (PR #6) was left out on purpose ([changelog](docs/CHANGELOG.md)).
 2026-12-01 — Review findings 1–9 fixed on the branch (rules + client). Not yet deployed.
 2026-11-30 — Open items re-checked against the code and backend; done items moved out.
@@ -21,12 +22,12 @@ NativeWind 4.2.7 + Tailwind 3 · Firebase JS SDK 12. Android only.
 - EAS project: owner `fsopelsa` (`d74d2bb5-…`). Profiles: development / tester / production. Its signing keystore already exists on EAS.
 - Every flow worked on device in June (Expo Go + emulators). Encryption is newer and not phone-tested.
 - Chat: DM, group, info sheet, safety code, leave group, remove friend, unread dot. Signal setter. Stale markers dimmed.
-- Sign-up stays open: guests are allowed (decision 2026-11-27). Closing sign-up (Firebase console → Authentication → Settings → User actions) would also block guests.
+- Guest button hidden since 2026-12-03 (`GUEST_SIGN_IN_ENABLED`); existing guests keep working. Sign-up stays open for them (decision 2026-11-27). Closing sign-up (Firebase console → Authentication → Settings → User actions) would also block guests.
 - Tester APK `c15413c4-…` (built 2026-11-28 from `d7c5f11`: Expo 58.1, guest sign-in, e2ee fixes; runtime `f02a92f8…`) checked on the emulator from a clean start: intro, guest sign-in, location prompt, My Spots, OSM map. Older APKs (`47ce2427`, `88d6c360`, `a8685a45`) are on old runtimes and get no new OTA updates.
 - Old Firebase test projects `us-felix-test-20261030` + `test-fsop` no longer show in `firebase projects:list` (checked 2026-11-30).
 
 ## Open — needs you
-1. **Ship the review fixes before more testers join**: deploy the rules (`npx firebase deploy --only auth,firestore`) and send an OTA update to APK `c15413c4` (README → Commands). The new rules need a profile's handle reserved first and refuse chats with non-friends.
+1. **Ship the review fixes and the 2026-12-03 guest fix before more testers join** (commit first; check the location dot on the emulator): deploy the rules (`npx firebase deploy --only auth,firestore`) and send an OTA update to APK `c15413c4` (README → Commands). The new rules need a profile's handle reserved first and refuse chats with non-friends.
 2. **Testing round** (PLAN M1 steps 6–7): one friend has had the APK since 2026-11-28. Ask how it went. Smoke-test on your own phone with `tester19`/`tester20` (so far only emulators). Then invite more: `node src/dev/testerInvites.js --link <direct .apk link> --handle <you> --skip tester19,tester20`. Other ways: [docs/invites-and-distribution.md](docs/invites-and-distribution.md).
 3. Review `docs/privacy-notice.md` + confirm who is named as responsible and `SUPPORT_EMAIL` (now `pal.schakonat@gmail.com` in `src/config/constants.ts`).
 4. Later: Sentry project → `EXPO_PUBLIC_SENTRY_DSN` as EAS env var (no EAS env vars set yet). Paid plan → server-side expiry (TTL) on `locations.expireAt`, `broadcasts.expiresAt`. Before any switch to Google Maps, follow [docs/maps-key-hardening.md](docs/maps-key-hardening.md).

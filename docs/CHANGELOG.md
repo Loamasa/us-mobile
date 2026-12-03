@@ -4,6 +4,15 @@
 > diet) — STATUS.md now carries only current state. New session entries land HERE; STATUS.md
 > gets the updated state. Entries below the move are verbatim from STATUS.md.
 
+## 2026-12-03 — Guest sign-in fix + own location dot
+- **Guest sign-in:** brought in `efc8dfc` from `omni/audit-repo-794ecd`. `ensureGuestProfile` writes the guest handle and profile in one batch, and the start screen (`app/index.tsx`) finishes a guest setup that was interrupted, or sends the guest back to sign-in. An offline launch (Firestore has no cache yet, error `unavailable`) lets the guest in instead of trapping them on sign-in. Checked against the handle rule from `c599833`: the batch passes it. `npm run check:emulators` covers a taken handle, an interrupted setup and the offline error code.
+- **Own location dot:** the OSM shim ignores `showsUserLocation`, so the main map and the onboarding spots map showed no dot on Android. `MySpotsModal`'s dot moved to `src/components/map/MyLocationDot.tsx` and is used on all three maps (not iOS). The main map hides it in ghost mode.
+- **Share your handle:** the Add Friend sheet shows your own `@handle` with a Share button (the phone's share sheet, no new dependency, ships by OTA). Before, a guest had to read `@guest_xxxxxx` off Settings and type it to friends. The empty chat list points to it.
+- **Accessibility:** the Chats header icons (new message, add friend, settings) and the empty-state button now have screen-reader labels.
+- Own location dot is drawn last, above spots and friend markers.
+- **Guest button hidden** for the first tester round (`GUEST_SIGN_IN_ENABLED = false` in `src/config/constants.ts`). The code stays; existing guests keep working. Tester invite message no longer mentions guests.
+- Typecheck ok, unit tests 65/65, `check:emulators` passes. Not committed, rules not deployed, no OTA yet. The dot is not yet checked on Android (the browser app uses other map screens).
+
 ## 2026-12-01 — Review fixes (findings 1–9)
 - Rules: a new profile must own the handle it claims; a new chat may only include the creator's friends (up to 10 invitees).
 - Encryption: keys pin only from `publicKeys`, never from a chat envelope; the decrypt cache keys on the whole envelope.
