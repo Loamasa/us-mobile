@@ -48,22 +48,29 @@ async function loadSecretKey(uid: string): Promise<KeyPair> {
 // ─── Identity + pinned keys for the signed-in user ──
 
 let pins: trust.Pins = {};
+let legacyPins: trust.Pins = {};
 let pinsStorageKey = '';
-const trustListeners = new Set<() => void>();
+const trustListeners = new Set<(uid: string) => void>();
 let loading: { uid: string; pair: Promise<KeyPair> } | null = null;
 
+function parsePins(stored: string | null): trust.Pins {
+  try {
+    return stored ? JSON.parse(stored) ?? {} : {};
+  } catch {
+    return {};
+  }
+}
+
 async function load(uid: string): Promise<KeyPair> {
-  const storageKey = `us.e2ee.pins.${uid}`;
-  const [pair, storedPins] = await Promise.all([
+  const storageKey = `us.e2ee.directory-pins.${uid}`;
+  const [pair, storedPins, oldPins] = await Promise.all([
     loadSecretKey(uid),
     AsyncStorage.getItem(storageKey),
+    AsyncStorage.getItem(`us.e2ee.pins.${uid}`),
   ]);
-  try {
-    pins = storedPins ? JSON.parse(storedPins) : {};
-  } catch {
-    // Unreadable pins must not lock anyone out. Keys get pinned afresh.
-    pins = {};
-  }
+  pins = parsePins(storedPins);
+  // Old pins could come from chat envelopes. Use them only to detect changes.
+  legacyPins = parsePins(oldPins);
   pinsStorageKey = storageKey;
   return pair;
 }
@@ -87,20 +94,30 @@ function savePins() {
   );
 }
 
-/** True when this is the key we pinned for `uid`, pinning it on first sight. */
+/** Only call with a key read from the user's publicKeys document. */
 export function isTrustedKey(uid: string, key: Uint8Array): boolean {
   const hex = toHex(key);
-  if (trust.pinIfFirstSeen(pins, uid, hex)) savePins();
+  if (!pins[uid]?.length && legacyPins[uid]?.length && !trust.isPinned(legacyPins, uid, hex)) {
+    return false;
+  }
+  if (trust.pinIfFirstSeen(pins, uid, hex)) {
+    savePins();
+    trustListeners.forEach((listener) => listener(uid));
+  }
   return trust.isPinned(pins, uid, hex);
+}
+
+export function isPinnedKey(uid: string, key: Uint8Array): boolean {
+  return trust.isPinned(pins, uid, toHex(key));
 }
 
 export function acceptChangedKey(uid: string, key: Uint8Array): void {
   trust.acceptKey(pins, uid, toHex(key));
   savePins();
-  trustListeners.forEach((listener) => listener());
+  trustListeners.forEach((listener) => listener(uid));
 }
 
-export function onTrustChange(listener: () => void): () => void {
+export function onTrustChange(listener: (uid: string) => void): () => void {
   trustListeners.add(listener);
   return () => {
     trustListeners.delete(listener);
@@ -111,5 +128,11 @@ export function resolveKeys(
   memberIds: string[],
   directory: Record<string, Uint8Array | null | undefined>
 ): trust.ChatKeys {
-  return trust.resolveChatKeys(memberIds, directory, pins);
+  const comparablePins = { ...pins };
+  for (const uid of memberIds) {
+    if (directory[uid] && !pins[uid]?.length && legacyPins[uid]?.length) {
+      comparablePins[uid] = legacyPins[uid];
+    }
+  }
+  return trust.resolveChatKeys(memberIds, directory, comparablePins);
 }

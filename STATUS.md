@@ -4,48 +4,43 @@
 > History: [docs/CHANGELOG.md](docs/CHANGELOG.md). Gotchas: [.context/memory.md](.context/memory.md).
 
 ## Last Updated
-2026-11-21 — **Map switched to MapLibre + OpenFreeMap (no Google key, no billing).** `react-native-maps` and the Google Maps key are gone; the native map is `@maplibre/maplibre-react-native` 11.5.1 drawing free OpenFreeMap vector tiles in our dark "void" style. Screens use the app's own `AppMap` / `MapMarker` / `MapCircle` (`src/components/map/`); web still uses the `fakeMaps` shim. Verified here: typecheck, `npm test` 58/58, web + Android JS exports, `expo prebuild` (no Maps key in the manifest), browser map with seeded emulators. **Not verified: a phone** — needs a new dev build or APK (native change).
-
-2026-11-14 — **GitHub branch clean-up.** Folded `prel/hopeful-goodall-bbm8io` (Maps key runbook) into this line: [docs/maps-key-hardening.md](docs/maps-key-hardening.md) (adapted to the `tester` profile and the `lomasas-team` keystore) + `npm run check:maps-key` (one Geocoding probe, key never printed; today → BILLING OFF, exit 2). Item 3 below now follows the runbook's order. CI was red again from Expo SDK 58 patch drift only (functional checks all green): 13 patch bumps applied (`expo` 58.0.25), `expo install --check` + `expo-doctor` pass. Branches `feat/group-chat`, `cl/dreamy-dirac-ju2j20` (both already in `main`) and `prel/great-faraday-hscinl` (= `fel/phase1`) are to be deleted.
-
-2026-11-09 — **Back on the original backend + Expo account**: the app, scripts and tests now use Firebase `us-v1-ff6b3` and Expo `lomasas-team` (`b9ed9b69-…`) again instead of Felix's test project `us-felix-test-20261030` / Expo `fsopelsa`. Encryption and all M1 code are unchanged. The original Maps key is back in `app.json` (the key briefly put there was the test project's Firebase web key). Verified on emulators: typecheck, `npm test` 53/53, `check:emulators` (rules 24/24), browser sign-in/map/chats. **Not done yet (needs your logins): deploying the current rules + indexes to `us-v1-ff6b3`** (item 1).
-
-2026-11-08 — Merged `fel/phase1` into `prel/great-faraday-hscinl` (this line now = `fel/phase1` + that branch's work; `fel/phase1` can fast-forward to it). Brought in: **CI green again** (Expo SDK 58 patch bumps + SDK-drift checks moved last — they had failed every run since 11-02 and hid the exports + emulator suite), **Google Maps diagnosis** (key valid, its Cloud project has no billing → item 3 below), **browser map shows real streets** (OSM tiles, taps land where you tap), **one-tap tester invites** (`src/dev/testerInvites.js`) and [invites & distribution options](docs/invites-and-distribution.md).
-
-2026-11-06 — Merged `main` into `fel/phase1`: rules hardening (friend-request validation, field-limited chat/gathering updates, replay-proof friend accept) now sits on top of the encrypted-envelope rules. Rules changes are emulator-tested only, **not deployed**: deploy rules together with the next app build (older builds can't accept friend requests under the new rules).
-
-2026-10-31 — End-to-end encryption shipped in code: messages, group names, locations, spots, signals, gatherings ([details](docs/encryption.md)). Backend set up on `us-felix-test-20261030`, 20 accounts made. One backend only: old project gone from code. Unused packages + phone sign-in removed.
+2026-12-04 — Merged the tester line into "main". Android and web continue to use the OpenStreetMap shim. The MapLibre implementation is available in Git history.
+2026-12-03 — Guest sign-in fix (`efc8dfc`), own location dot on the Android map, and a Share-your-handle button in Add Friend added to `fel/phase1`, uncommitted ([changelog](docs/CHANGELOG.md)).
+2026-12-02 — `main` merged into `fel/phase1`: every branch's work is now in this line. Kept the OSM map shim and Expo `fsopelsa`; `main`'s MapLibre swap (PR #6) was left out on purpose ([changelog](docs/CHANGELOG.md)).
+2026-12-01 — Review findings 1–9 fixed on the branch (rules + client). Not yet deployed.
+2026-11-30 — Open items re-checked against the code and backend; done items moved out.
 
 ## Now
-**Milestone 1 — Friends chat.** Next: deploy rules + indexes to `us-v1-ff6b3`, Maps billing, build + test the APK on a phone, close sign-up.
+**Milestone 1 — Friends chat.** Tester APK `c15413c4` (guest sign-in, OSM map) is out with one friend since 2026-11-28. Next: collect their feedback, smoke-test on your own phone, then invite more friends.
 
 ## Stack
 Expo SDK 58 · React Native 0.88 · React 19.3 · TypeScript 6 · Maps 1.29.11 ·
 NativeWind 4.2.7 + Tailwind 3 · Firebase JS SDK 12. Android only.
 
 ## What is done
-- Firebase project `us-v1-ff6b3` (since June): Email/Password on, `tester01`…`tester20` exist (creds in gitignored CSV — the June file is `testers-credentials.csv`; `provisionTesters.js` reads it and saves `testers-credentials-us-v1-ff6b3.csv`). Its rules + indexes are the **June** versions — the encrypted-data rules are not deployed there yet (item 1).
+- Firebase project `us-v1-ff6b3` (since June): Email/Password on, Anonymous (guest) on, `tester01`…`tester20` exist (recreated 2026-11-27, creds in gitignored `testers-credentials-us-v1-ff6b3.csv`). Current rules + indexes deployed 2026-11-25. Database region `europe-north2`.
 - Chat flow checked two ways: two accounts in the browser app on emulators; friend → DM → group → leave → remove on Felix's old test backend (`us-felix-test-20261030`, no longer used by the app). All encrypted, server holds no text.
-- EAS project: owner `lomasas-team` (`b9ed9b69-…`). Profiles: development / tester / production. No APK built under this account yet → its first build creates a new signing keystore.
+- EAS project: owner `fsopelsa` (`d74d2bb5-…`). Profiles: development / tester / production. Its signing keystore already exists on EAS.
 - Every flow worked on device in June (Expo Go + emulators). Encryption is newer and not phone-tested.
 - Chat: DM, group, info sheet, safety code, leave group, remove friend, unread dot. Signal setter. Stale markers dimmed.
+- Guest button hidden since 2026-12-03 (`GUEST_SIGN_IN_ENABLED`); existing guests keep working. Sign-up stays open for them (decision 2026-11-27). Closing sign-up (Firebase console → Authentication → Settings → User actions) would also block guests.
+- Tester APK `c15413c4-…` (built 2026-11-28 from `d7c5f11`: Expo 58.1, guest sign-in, e2ee fixes; runtime `f02a92f8…`) checked on the emulator from a clean start: intro, guest sign-in, location prompt, My Spots, OSM map. Older APKs (`47ce2427`, `88d6c360`, `a8685a45`) are on old runtimes and get no new OTA updates.
+- Old Firebase test projects `us-felix-test-20261030` + `test-fsop` no longer show in `firebase projects:list` (checked 2026-11-30).
 
 ## Open — needs you
-1. **Deploy to `us-v1-ff6b3`** (`.firebaserc` default again): `npx firebase login` with the account that owns it, then `npx firebase deploy --only auth,firestore` (rules + indexes + Email/Password setting). The app needs these rules — it writes encrypted envelopes and friend-request proofs the June rules don't know. Then `node src/dev/provisionTesters.js --count 20` (reads the June CSV, checks every account, saves the project-named CSV). Database region: check Firestore → Settings in the console; `firebase.json`'s `location: eur3` only applies when a database is first created, so it doesn't touch the existing one.
-2. **Close sign-up:** Firebase console → Authentication → Settings → User actions → untick sign-up. Needed once accounts are final. To add accounts later, tick it again first.
-3. **Google Maps key no longer used** — the map runs on MapLibre + OpenFreeMap (no key, no billing). Optional clean-up: delete or disable the old key `AIzaSyDbe2K0…` in Google Cloud (it is still in git history). Old runbook: [docs/archive/maps-key-hardening.md](docs/archive/maps-key-hardening.md).
-4. **Ship the first APK** (PLAN M1 steps 5–7; ordered run-through with the rules deploy and sign-up close: [docs/release-checklist-first-apk.md](docs/release-checklist-first-apk.md)): after item 1, `npx eas-cli@25.3.0 login` with an Expo account in `lomasas-team`, `npm run apk` (first build: let EAS create the keystore), smoke-test on your phone with `tester19`/`tester20`, then `node src/dev/testerInvites.js --csv testers-credentials-us-v1-ff6b3.csv --link <link> --handle <you> --skip tester19,tester20`. Other ways to hand it out (Firebase App Distribution, Play internal testing): [docs/invites-and-distribution.md](docs/invites-and-distribution.md).
-5. Review `docs/privacy-notice.md` + confirm who is named as responsible and `SUPPORT_EMAIL`.
-6. Later: Sentry project → `EXPO_PUBLIC_SENTRY_DSN` as EAS env var. Paid plan → server-side expiry (TTL) on `locations.expireAt`, `broadcasts.expiresAt`.
+1. **Ship the review fixes and the 2026-12-03 guest fix before more testers join** (commit first; check the location dot on the emulator): deploy the rules (`npx firebase deploy --only auth,firestore`) and send an OTA update to APK `c15413c4` (README → Commands). The new rules need a profile's handle reserved first and refuse chats with non-friends.
+2. **Testing round** (PLAN M1 steps 6–7): one friend has had the APK since 2026-11-28. Ask how it went. Smoke-test on your own phone with `tester19`/`tester20` (so far only emulators). Then invite more: `node src/dev/testerInvites.js --link <direct .apk link> --handle <you> --skip tester19,tester20`. Other ways: [docs/invites-and-distribution.md](docs/invites-and-distribution.md).
+3. Review `docs/privacy-notice.md` + confirm who is named as responsible and `SUPPORT_EMAIL` (now `pal.schakonat@gmail.com` in `src/config/constants.ts`).
+4. Later: Sentry project → `EXPO_PUBLIC_SENTRY_DSN` as EAS env var (no EAS env vars set yet). Paid plan → server-side expiry (TTL) on `locations.expireAt`, `broadcasts.expiresAt`. Before any switch to Google Maps, follow [docs/maps-key-hardening.md](docs/maps-key-hardening.md).
 
 ## Open — code items (not M1)
-1. Native MapLibre map not phone-tested yet: tiles, dark style, markers, spot circles, tap/long-press, blue dot. Check on the first dev build / APK.
+1. Android map is the OpenStreetMap shim (`src/dev/fakeMaps.tsx`, via `metro.config.js`), checked on the emulator only. A native release map is M2. Google Maps is the likely choice.
 2. Background location not built.
 3. Push notifications not built: unread dot only shows with app open.
-4. Minor: `provisionTesters.js` writes `avatarUrl: ''` (type `string | null`); dev fixture passwords in JS bundle; inline styles in chat screens.
+4. Minor: `provisionTesters.js` writes `avatarUrl: ''` (type `string | null`); dev fixture password `test123456` in the JS bundle (`src/dev/devAccounts.ts`, `app/_layout.tsx`); inline `style={}` in 26 screens and components, not only chat (CLAUDE.md asks for `className`).
 5. Onboarding slides 2–3 pitch Cultures + Events, but Communities tab is "Coming soon".
 6. Tutorial overlays — backlog.
-7. Dep advisories (dev/CLI tooling) — [audit](docs/dependency-audit.md).
+7. Dep advisories: 17 moderate, all dev/CLI/build tools (re-checked 2026-11-30) — [audit](docs/dependency-audit.md).
 
 ## Key files
 | File | What |

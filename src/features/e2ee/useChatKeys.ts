@@ -3,7 +3,6 @@ import { onPublicKey } from '@/lib/firestore';
 import { safetyCode } from './envelope';
 import {
   acceptChangedKey,
-  isTrustedKey,
   loadIdentity,
   onTrustChange,
   resolveKeys,
@@ -29,8 +28,6 @@ export function useChatKeys(memberIds: string[] | undefined, viewerId: string | 
     if (!viewerId || !otherIdsKey) return;
     const unsubs = otherIdsKey.split('|').map((id) =>
       onPublicKey(viewerId, id, (key) => {
-        // First sight pins it; a different key after that shows up in `changed`.
-        if (key) isTrustedKey(id, key);
         setDirectory((prev) => ({ ...prev, [id]: key }));
       })
     );

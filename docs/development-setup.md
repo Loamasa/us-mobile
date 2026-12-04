@@ -41,7 +41,7 @@ Real map screens run on a fake map (`src/dev/fakeMaps.tsx`): Web Mercator (`src/
 over darkened OpenStreetMap tiles. Drag to pan, wheel or +/− to zoom, taps land where you tap.
 `EXPO_PUBLIC_DEV_MAP_TILES=off` = plain grid (offline), or a `{z}/{x}/{y}` URL template for another
 source (OSM's policy allows light dev use with the attribution shown). Metro proxies emulator
-traffic same-origin. Does NOT test native markers, the MapLibre map or location permissions.
+traffic same-origin. Does NOT test native markers, Google Maps or location permissions.
 
 ## Phone builds
 
@@ -51,7 +51,7 @@ traffic same-origin. Does NOT test native markers, the MapLibre map or location 
 | `tester` | `npm run apk` | Firebase `us-v1-ff6b3` | testers (Milestone 1) |
 | `production` | — | real Firebase | Play Store AAB, later |
 
-- The native map is MapLibre with OpenFreeMap tiles (style in `src/config/mapStyles.ts`): no API key or billing. It needs a dev build or APK — Expo Go doesn't include MapLibre.
+- Android builds use the OpenStreetMap shim, so no Google Maps key or billing is needed yet. Before switching to Google Maps: [maps-key-hardening.md](maps-key-hardening.md); check: `npm run check:maps-key`.
 - Dev client finds emulators via Metro host. Phone + PC same network; open firewall ports if needed.
 - Dev profile sets `EXPO_PUBLIC_USE_EMULATORS=true`. `false` → real backend. Public vars are not secrets.
 - Dev personas (`dev-user`, `alice`…) use fixed encryption keys so the seed can encrypt their chats. Dev builds only. Tester accounts use real keys, also on emulators.

@@ -4,12 +4,51 @@
 > diet) — STATUS.md now carries only current state. New session entries land HERE; STATUS.md
 > gets the updated state. Entries below the move are verbatim from STATUS.md.
 
-## 2026-11-21 — Map switched from Google Maps to MapLibre + OpenFreeMap
-- **Why**: the Google Maps key's Cloud project has no billing, so every phone build showed a grey map. MapLibre + OpenFreeMap is free and open source, with no key and no billing.
-- **Deps**: removed `react-native-maps`; added `@maplibre/maplibre-react-native` 11.5.1 (New Architecture, Expo plugin in `app.json`) and `@types/geojson`. Removed the `react-native-maps` plugin + Maps key from `app.json`, the Metro web alias, `src/dev/checkMapsKey.js` + `npm run check:maps-key`. Runbook archived.
-- **Code**: screens now use `AppMap` / `MapMarker` / `MapCircle` (`src/components/map/`, types in `src/types`). Native = MapLibre (camera from region via `src/features/map/mapCamera.ts`, spot circles as GeoJSON polygons, marker taps don't double as map taps); web = the existing `fakeMaps` shim. Dark style rebuilt as a MapLibre style on OpenFreeMap tiles (`src/config/mapStyles.ts`): land, water, borders, place names. Touched: map tab, onboarding spots, My Spots editor, friend/cluster/gathering markers.
-- **Behavior change**: My Spots pin can no longer be dragged (MapLibre markers don't drag); tap the map or search to move it.
-- **Checks**: typecheck, `npm test` 58/58 (new `tests/map-camera.test.cjs`), web + Android `expo export`, `expo prebuild` (manifest has no Maps key), browser map on seeded emulators. Not phone-tested.
+## 2026-12-03 — Guest sign-in fix + own location dot
+- **Guest sign-in:** brought in `efc8dfc` from `omni/audit-repo-794ecd`. `ensureGuestProfile` writes the guest handle and profile in one batch, and the start screen (`app/index.tsx`) finishes a guest setup that was interrupted, or sends the guest back to sign-in. An offline launch (Firestore has no cache yet, error `unavailable`) lets the guest in instead of trapping them on sign-in. Checked against the handle rule from `c599833`: the batch passes it. `npm run check:emulators` covers a taken handle, an interrupted setup and the offline error code.
+- **Own location dot:** the OSM shim ignores `showsUserLocation`, so the main map and the onboarding spots map showed no dot on Android. `MySpotsModal`'s dot moved to `src/components/map/MyLocationDot.tsx` and is used on all three maps (not iOS). The main map hides it in ghost mode.
+- **Share your handle:** the Add Friend sheet shows your own `@handle` with a Share button (the phone's share sheet, no new dependency, ships by OTA). Before, a guest had to read `@guest_xxxxxx` off Settings and type it to friends. The empty chat list points to it.
+- **Accessibility:** the Chats header icons (new message, add friend, settings) and the empty-state button now have screen-reader labels.
+- Own location dot is drawn last, above spots and friend markers.
+- **Guest button hidden** for the first tester round (`GUEST_SIGN_IN_ENABLED = false` in `src/config/constants.ts`). The code stays; existing guests keep working. Tester invite message no longer mentions guests.
+- Typecheck ok, unit tests 65/65, `check:emulators` passes. Not committed, rules not deployed, no OTA yet. The dot is not yet checked on Android (the browser app uses other map screens).
+
+## 2026-12-01 — Review fixes (findings 1–9)
+- Rules: a new profile must own the handle it claims; a new chat may only include the creator's friends (up to 10 invitees).
+- Encryption: keys pin only from `publicKeys`, never from a chat envelope; the decrypt cache keys on the whole envelope.
+- Client: guest sign-out warns that the account is lost; friend spot and display name checked at read time; chat screen keeps profile listeners across messages; the composer always creates a new group.
+- Removed `dashboard.html`, `TASKS.md`, `toggleUserSpot` and dead code. Unit tests 65/65, rules tests 28/28. Rules not deployed, no OTA yet.
+## 2026-12-02 — All branches merged into fel/phase1
+- **Checked** every local and remote branch, worktree and stash against `fel/phase1`. No uncommitted work, no stashes, one worktree. Only `main` held unmerged work: 3 commits (`claude/project-thread-zw3wvs` is already inside it). `cl/dreamy-dirac-ju2j20`, `claude/project-thread-03eqlp`, `feat/group-chat`, `omni/see-if-this-project-is-ready-for-d9e6b4`, `prel/great-faraday-hscinl`, `prel/hopeful-goodall-bbm8io`, `prel/zealous-curie-u46z05` were already in `fel/phase1`.
+- **Merged `main`**, keeping `fel/phase1` for everything the MapLibre commit (`e112975`, PR #6) touched (user decision): Android keeps the OSM shim already in APK `c15413c4`, no new APK; Expo owner stays `fsopelsa`. MapLibre is not lost: it stays in git history at `e112975` if wanted later.
+- `main`'s first-APK release checklist (`4d8643f`, `3448b3c`) moved to `docs/archive/2026-11-21-release-checklist-first-apk.md` with a not-current note: it was written for a MapLibre build under `lomasas-team`, and the first APK shipped differently on 2026-11-28.
+
+## 2026-11-30 — STATUS open items re-checked
+- Done items moved out of "Open — needs you": tester accounts, guest/sign-up decision, old Firebase test projects (no longer in `firebase projects:list`).
+- APK `c15413c4` out with one friend since 2026-11-28; own-phone smoke test still open.
+- Code items checked against source: all still open. Map item reworded (Android uses the OSM shim, not the native map); inline styles are in 26 files, not only chat; `npm audit` still 17 moderate.
+
+## 2026-11-28 — Tester APK on Expo 58.1
+- **Tester APK `c15413c4-…`** from `d7c5f11` (Expo 58.1, guest sign-in, e2ee fixes, runtime `f02a92f8…`). Installed over the old app on the emulator and run from cleared app data: intro slides, guest sign-in on first start, location prompt, My Spots, OSM map of Malmö; no crash. Not yet on a real phone; tester login and chat flows not tested.
+- Invites regenerated with the direct `.apk` download link (simpler on a phone than the build page).
+- Two test guest accounts now exist on `us-v1-ff6b3` (emulator runs).
+- Docs sweep: June-era steps (old passwords file, "close sign-up", Maps billing blockers, old APK ids) removed from the Android guide, tester distribution, invites doc, README and PLAN. Dependency audit re-run (17 moderate, dev/build tools only). Laptop env report (11-07) archived. Privacy notice (doc + in-app) now covers guest accounts. In-app invites added to PLAN as the first step after M1.
+- **OTA update** `eebe5495-…` ("privacy notice covers guest accounts", channel `tester`, runtime `f02a92f8…`, from `be8d706`) to APK `c15413c4`.
+
+## 2026-11-27 — Docs tidy
+- STATUS "Last Updated" held dated history again; the 11-25 and 11-26 lines moved here (older ones were already here).
+- Google Maps billing steps parked: removed from STATUS and README as current tasks (Android uses OpenStreetMap for now, Google Maps not used yet); runbook kept in `docs/maps-key-hardening.md`.
+- **Backend `us-v1-ff6b3`**: auth deployed (anonymous + email/password). Sign-up was closed (`ADMIN_ONLY_OPERATION`, also blocks guests) → turned back on; guests allowed for now. The June tester passwords were lost (the available CSV belonged to `us-felix-test-20261030`), so `tester01`…`tester20` (unused since 2026-06-18) and their `users`/`handles`/`publicKeys`/`locations` docs were deleted and recreated with `provisionTesters.js`. Checked: all 20 sign in, a guest sign-in works.
+- **OTA update** `75d6b881-…` ("guest sign-in", channel `tester`, runtime `7e4fe518…`, from `cd0c7a3`) brings guest sign-in to APK `47ce2427-…`.
+- **New tester APK** `88d6c360-…` (guest sign-in built in, no "open twice" needed); invites regenerated with its link. Guest sign-in + OSM map checked on the emulator with the older APK + OTA; the new APK is not yet installed anywhere. Expo packages then updated to the newest SDK 58 versions (`expo` 58.1.0 + 6 patches, `npx expo install --fix`): `expo doctor` 20/20, tests 56/56, Android bundle builds. New runtime, so APK `a8685a45` is replaced by the next build.
+- **Merged `omni/see-if-this-project-is-ready-for-d9e6b4`** (`f7a6a2e`, 11-23): group send waits for members' public keys, a failed SecureStore read no longer overwrites the key pair, failed key loads retry, map location watcher cleanup. Tests 56/56. Not yet tested on a device. `origin/main` (MapLibre switch, 11-21) left unmerged for M2.
+- Stale "rules not deployed" note fixed in memory. `TODO.md` added (CLAUDE.md and AGENTS.md pointed to it).
+
+## 2026-11-26 — Android map on OpenStreetMap
+- **Android map = OpenStreetMap** (same shim as web, `metro.config.js` → `src/dev/fakeMaps.tsx`), no Google key or billing needed. New tester APK build `47ce2427-…` (runtime `7e4fe518…`). Older EAS builds and the unused OTA update deleted. Firebase test projects `us-felix-test-20261030` + `test-fsop` to be deleted in the console (the CLI can't).
+
+## 2026-11-25 — Expo back to fsopelsa, rules deployed
+- **Expo back to `fsopelsa`** (`app.json` owner + project `d74d2bb5-…`; `lomasas-team` not used). **Rules + indexes deployed to `us-v1-ff6b3`** (current encrypted-data rules; one extra index on the server left alone). Database region checked: `europe-north2`. Expo SDK 58 patch bumps, tests 53/53. Tester APK built under `fsopelsa` (build `7809a060-…`, link on expo.dev → us-mobile → Builds), not yet installed on a phone.
 
 ## 2026-11-14 — GitHub branch clean-up: Maps key runbook folded into fel/phase1
 - **Branches checked** against `main` (no open PRs): `feat/group-chat` (merged as PR #1 in April) and `cl/dreamy-dirac-ju2j20` (same commit as `main`) hold nothing new; `prel/great-faraday-hscinl` is the same commit as `fel/phase1`. All three to be deleted. `prel/hopeful-goodall-bbm8io` held one commit not on this line (entry below) and is folded in here.

@@ -1,0 +1,43 @@
+# Decisions
+
+One entry per decision, newest first. Never edit an old entry: add a new one that says which entry it replaces.
+
+Format:
+
+```
+## YYYY-MM-DD — <decision in a few words>
+- Decision: <what was chosen>
+- Why: <the reason>
+- Rejected: <other options, and why not>
+- Replaces: <older entry, if any>
+```
+
+## 2026-12-04 — Keep Codex onboarding with US
+- Decision: use the existing checkout for Codex. Start from `AGENTS.md`, the shared docs, and `.context/project-map.md`. Read Claude handoffs as dated snapshots.
+- Why: new sessions can recover the same context from the branch and existing Project Memory and CodeGraph tools.
+- Rejected: a second checkout or separate copy of the milestone and gotchas.
+- Replaces: none.
+
+
+## 2026-11-28 — Keep `.projectmem/` out of git
+- Decision: `.projectmem/` is local data for the projectmem tool. It is ignored and no longer tracked.
+- Why: its generated summary was stale and repeated what the committed docs hold. Agents should read one source.
+- Rejected: committing it and adding it to the agents' reading list.
+- Replaces: none. Useful gotchas or decisions it records get copied into `.context/memory.md`.
+
+## 2026-12-03 — One shared own-location dot for the OSM shim
+- Decision: the dot `MySpotsModal` drew moves to `src/components/map/MyLocationDot.tsx` and is used on the main map, the onboarding spots map and `MySpotsModal`. Hidden on iOS and, on the main map, in ghost mode.
+- Why: the OSM shim (Android + web) ignores `showsUserLocation`, so two maps showed no dot. One component keeps the three in step.
+- Rejected: teaching the shim to read `showsUserLocation` (it would need its own location watcher, and the screens already have the fix); copying the dot into each screen.
+- Replaces: none.
+
+## 2026-12-03 — Hide guest sign-in for the first tester round
+- Decision: "Continue as guest" is hidden behind `GUEST_SIGN_IN_ENABLED = false`. The guest code stays. Existing guest sessions keep working.
+- Why: the owner wants to know who joins. New testers get tester accounts until invite sign-up (own username, approval, one-use invite links) exists.
+- Rejected: deleting the guest code (it may come back); keeping guests open until invites ship.
+- Replaces: the 2026-11-27 choice to offer guests on the sign-in screen. Sign-up stays open in Firebase, because existing guests need it.
+
+## 2026-12-04 — Keep the OpenStreetMap shim for beta
+
+- Use the existing OpenStreetMap shim on Android and web. Keep one map configuration on the main development line.
+- The tester APK already uses this shim. MapLibre is available in Git history if needed again. Plan Google Maps for the release candidate after key and billing setup.

@@ -12,14 +12,13 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import * as Location from 'expo-location';
-import AppMap from '@/components/map/AppMap';
-import MapMarker from '@/components/map/MapMarker';
-import MapCircle from '@/components/map/MapCircle';
+import MapView, { Marker, Circle } from 'react-native-maps';
 import { GeoPoint } from 'firebase/firestore';
 import { auth } from '@/config/firebase';
 import { createUserSpot } from '@/lib/firestore';
 import { GlowBlob } from '@/components/auth/AuthLayout';
 import { NavigationIcon } from '@/components/ui/icons';
+import MyLocationDot from '@/components/map/MyLocationDot';
 import RadiusChips from '@/features/spots/RadiusChips';
 import ScheduleFields from '@/features/spots/ScheduleFields';
 import { normalizeTime } from '@/features/spots/spotSchedule';
@@ -30,7 +29,8 @@ import {
   MAX_ONBOARDING_SPOTS,
   DEFAULT_SPOT_RADIUS,
 } from '@/config/constants';
-import type { AppMapHandle, MapPressEvent, SpotSchedule } from '@/types';
+import { DARK_MAP_STYLE } from '@/config/mapStyles';
+import type { SpotSchedule } from '@/types';
 
 interface SpotDraft {
   name: string;
@@ -68,7 +68,9 @@ export default function SpotsScreen() {
   const [draftCoord, setDraftCoord] = useState<{ lat: number; lng: number } | null>(null);
   const [draftError, setDraftError] = useState('');
   const [saving, setSaving] = useState(false);
-  const mapRef = useRef<AppMapHandle>(null);
+  // Last GPS fix, drawn by MyLocationDot (the OSM shim ignores showsUserLocation).
+  const [myPosition, setMyPosition] = useState<{ lat: number; lng: number } | null>(null);
+  const mapRef = useRef<MapView>(null);
   const router = useRouter();
 
   const animateTo = (lat: number, lng: number) => {
@@ -95,7 +97,10 @@ export default function SpotsScreen() {
     (async () => {
       try {
         const fix = await getQuietFix();
-        if (fix) animateTo(fix.lat, fix.lng);
+        if (fix) {
+          setMyPosition(fix);
+          animateTo(fix.lat, fix.lng);
+        }
       } catch {
         // No GPS (web preview, airplane mode) — keep the default region.
       }
@@ -110,13 +115,16 @@ export default function SpotsScreen() {
         if (req.status !== 'granted') return;
         fix = await getQuietFix();
       }
-      if (fix) animateTo(fix.lat, fix.lng);
+      if (fix) {
+        setMyPosition(fix);
+        animateTo(fix.lat, fix.lng);
+      }
     } catch {
       // GPS unavailable — leave the camera where it is.
     }
   };
 
-  const handleMapPress = (e: MapPressEvent) => {
+  const handleMapPress = (e: any) => {
     if (spots.length >= MAX_ONBOARDING_SPOTS) return;
     const { latitude, longitude } = e.nativeEvent.coordinate;
     setDraftCoord({ lat: latitude, lng: longitude });
@@ -235,15 +243,17 @@ export default function SpotsScreen() {
 
       {/* Map */}
       <View className="flex-1 mx-4 rounded-2xl overflow-hidden border border-glass-border">
-        <AppMap
+        <MapView
           ref={mapRef}
           style={{ flex: 1 }}
           initialRegion={MAP_DEFAULTS.initialRegion}
+          customMapStyle={DARK_MAP_STYLE}
           onPress={handleMapPress}
           showsUserLocation
+          showsMyLocationButton={false}
         >
           {spots.map((spot, i) => (
-            <MapMarker
+            <Marker
               key={i}
               coordinate={{ latitude: spot.latitude, longitude: spot.longitude }}
               onPress={() => handleRemoveSpot(i)}
@@ -254,10 +264,10 @@ export default function SpotsScreen() {
                   <Text className="text-fog text-xs mt-1">{spot.name}</Text>
                 </View>
               </View>
-            </MapMarker>
+            </Marker>
           ))}
           {spots.map((spot, i) => (
-            <MapCircle
+            <Circle
               key={`circle-${i}`}
               center={{ latitude: spot.latitude, longitude: spot.longitude }}
               radius={spot.radius}
@@ -266,7 +276,9 @@ export default function SpotsScreen() {
               strokeWidth={1}
             />
           ))}
-        </AppMap>
+          {/* Last child, so it draws above spots and friends. */}
+          <MyLocationDot position={myPosition} />
+        </MapView>
 
         {/* Find-me — centers the camera, never places a spot */}
         <TouchableOpacity

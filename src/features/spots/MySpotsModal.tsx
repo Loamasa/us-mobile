@@ -7,7 +7,6 @@ import {
     ScrollView,
     Modal,
     Alert,
-    Platform,
 } from 'react-native';
 import { BlurView } from 'expo-blur';
 import { GeoPoint } from 'firebase/firestore';
@@ -20,7 +19,6 @@ import {
     createUserSpot,
     updateUserSpot,
     deleteUserSpot,
-    toggleUserSpot,
 } from '@/lib/firestore';
 import {
     COLORS,
@@ -28,9 +26,8 @@ import {
     SPOT_ICONS,
     DEFAULT_SPOT_RADIUS,
 } from '@/config/constants';
-import AppMap from '@/components/map/AppMap';
-import MapMarker from '@/components/map/MapMarker';
-import MapCircle from '@/components/map/MapCircle';
+import { DARK_MAP_STYLE } from '@/config/mapStyles';
+import MyLocationDot from '@/components/map/MyLocationDot';
 import { useEffect } from 'react';
 import {
     formatSchedule,
@@ -39,7 +36,7 @@ import {
 } from '@/features/spots/spotSchedule';
 import RadiusChips from '@/features/spots/RadiusChips';
 import ScheduleFields from '@/features/spots/ScheduleFields';
-import type { AppMapHandle, MapPressEvent, UserSpot } from '@/types';
+import type { UserSpot } from '@/types';
 
 // ─── Icons ───────────────────────────────────────────────────────────────────
 
@@ -107,10 +104,10 @@ export default function MySpotsModal({ visible, onClose }: MySpotsModalProps) {
     const [saving, setSaving] = useState(false);
     const [search, setSearch] = useState('');
     const [searchState, setSearchState] = useState<'idle' | 'searching' | 'noresults' | 'error'>('idle');
-    // Last GPS fix — drawn as a dot on the web shim (native uses the built-in
-    // user-location layer).
+    // Last GPS fix — drawn as a dot on the OSM shim (web + Android; iOS uses the
+    // built-in showsUserLocation layer, a custom marker there would hit the Fabric clipping bug).
     const [myPosition, setMyPosition] = useState<{ lat: number; lng: number } | null>(null);
-    const mapRef = useRef<AppMapHandle>(null);
+    const mapRef = useRef<any>(null);
 
     const userId = auth.currentUser?.uid;
 
@@ -295,13 +292,18 @@ export default function MySpotsModal({ visible, onClose }: MySpotsModalProps) {
     const handleToggle = async (spot: UserSpot) => {
         if (!userId) return;
         try {
-            await toggleUserSpot(userId, spot.id, !spot.isActive);
+            await updateUserSpot(userId, spot.id, { isActive: !spot.isActive });
         } catch (err) {
             console.error('Toggle spot failed:', err);
         }
     };
 
-    const handleMapPress = (e: MapPressEvent) => {
+    const handleMapPress = (e: any) => {
+        const { latitude, longitude } = e.nativeEvent.coordinate;
+        setForm((f) => ({ ...f, lat: latitude, lng: longitude }));
+    };
+
+    const handleMarkerDrag = (e: any) => {
         const { latitude, longitude } = e.nativeEvent.coordinate;
         setForm((f) => ({ ...f, lat: latitude, lng: longitude }));
     };
@@ -311,133 +313,145 @@ export default function MySpotsModal({ visible, onClose }: MySpotsModalProps) {
     const renderMap = () => {
         if (mode === 'LIST') return null;
 
-        // On web the map components resolve to the fakeMaps shim, so the same
-        // editor runs in the browser (no web fork needed).
-        return (
-            <View style={{ flex: 1, borderRadius: 16, overflow: 'hidden' }}>
-                <AppMap
-                    ref={mapRef}
-                    style={{ flex: 1 }}
-                    // initialRegion (not region): the camera must stay free —
-                    // a controlled region snaps the map back on every
-                    // keystroke and makes panning to "where am I?" impossible.
-                    initialRegion={{
-                        latitude: form.lat,
-                        longitude: form.lng,
-                        latitudeDelta: 0.01,
-                        longitudeDelta: 0.01,
-                    }}
-                    onPress={handleMapPress}
-                    showsUserLocation
-                >
-                    <MapCircle
-                        center={{ latitude: form.lat, longitude: form.lng }}
-                        radius={form.radius}
-                        fillColor="rgba(46, 92, 255, 0.12)"
-                        strokeColor="rgba(46, 92, 255, 0.4)"
-                        strokeWidth={1.5}
-                    />
-                    <MapMarker coordinate={{ latitude: form.lat, longitude: form.lng }}>
-                        <View
-                            style={{
-                                backgroundColor: 'rgba(15,17,21,0.85)',
-                                borderWidth: 1.5,
-                                borderColor: COLORS.signal,
-                                borderRadius: 12,
-                                paddingHorizontal: 10,
-                                paddingVertical: 6,
-                                alignItems: 'center',
-                            }}
-                        >
-                            <Text style={{ fontSize: 22 }}>{form.emoji}</Text>
-                            {form.name ? (
-                                <Text style={{ color: COLORS.fog, fontSize: 10, marginTop: 2 }}>
-                                    {form.name}
-                                </Text>
-                            ) : null}
-                        </View>
-                    </MapMarker>
+        try {
+            // On web, metro resolves react-native-maps to the fakeMaps shim, so
+            // the same editor runs in the browser (no web fork needed).
+            const MapView = require('react-native-maps').default;
+            const { Marker, Circle } = require('react-native-maps');
 
-                    {/* Web shim has no showsUserLocation layer — draw the dot
-                        ourselves. Native keeps MapLibre's built-in layer. */}
-                    {Platform.OS === 'web' && myPosition && (
-                        <MapMarker
-                            coordinate={{ latitude: myPosition.lat, longitude: myPosition.lng }}
+            return (
+                <View style={{ flex: 1, borderRadius: 16, overflow: 'hidden' }}>
+                    <MapView
+                        ref={mapRef}
+                        style={{ flex: 1 }}
+                        customMapStyle={DARK_MAP_STYLE}
+                        // initialRegion (not region): the camera must stay free —
+                        // a controlled region snaps the map back on every
+                        // keystroke and makes panning to "where am I?" impossible.
+                        initialRegion={{
+                            latitude: form.lat,
+                            longitude: form.lng,
+                            latitudeDelta: 0.01,
+                            longitudeDelta: 0.01,
+                        }}
+                        onPress={handleMapPress}
+                        showsUserLocation
+                        showsMyLocationButton={false}
+                        showsCompass={false}
+                    >
+                        <Circle
+                            center={{ latitude: form.lat, longitude: form.lng }}
+                            radius={form.radius}
+                            fillColor="rgba(46, 92, 255, 0.12)"
+                            strokeColor="rgba(46, 92, 255, 0.4)"
+                            strokeWidth={1.5}
+                        />
+                        <Marker
+                            coordinate={{ latitude: form.lat, longitude: form.lng }}
+                            draggable
+                            onDragEnd={handleMarkerDrag}
+                            anchor={{ x: 0.5, y: 0.5 }}
                         >
                             <View
                                 style={{
-                                    width: 14,
-                                    height: 14,
-                                    borderRadius: 7,
-                                    backgroundColor: COLORS.signal,
-                                    borderWidth: 2,
-                                    borderColor: '#fff',
+                                    backgroundColor: 'rgba(15,17,21,0.85)',
+                                    borderWidth: 1.5,
+                                    borderColor: COLORS.signal,
+                                    borderRadius: 12,
+                                    paddingHorizontal: 10,
+                                    paddingVertical: 6,
+                                    alignItems: 'center',
                                 }}
-                            />
-                        </MapMarker>
-                    )}
-                </AppMap>
+                            >
+                                <Text style={{ fontSize: 22 }}>{form.emoji}</Text>
+                                {form.name ? (
+                                    <Text style={{ color: COLORS.fog, fontSize: 10, marginTop: 2 }}>
+                                        {form.name}
+                                    </Text>
+                                ) : null}
+                            </View>
+                        </Marker>
 
-                {/* My-location: center the camera on the user (never moves the pin) */}
-                <TouchableOpacity
-                    onPress={handleMyLocation}
-                    accessibilityLabel="My location"
-                    activeOpacity={0.8}
-                    style={{
-                        position: 'absolute',
-                        bottom: 12,
-                        right: 12,
-                        width: 40,
-                        height: 40,
-                        borderRadius: 20,
-                        backgroundColor: 'rgba(0,0,0,0.6)',
-                        borderWidth: 1,
-                        borderColor: 'rgba(255,255,255,0.15)',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                    }}
-                >
-                    <NavigationIcon size={18} color={COLORS.fog} />
-                </TouchableOpacity>
+                        <MyLocationDot position={myPosition} />
+                    </MapView>
 
-                {/* Mode hint overlay */}
-                <View
-                    style={{
-                        position: 'absolute',
-                        top: 12,
-                        left: 12,
-                        zIndex: 10,
-                        pointerEvents: 'none',
-                    }}
-                >
-                    <BlurView
-                        tint="dark"
-                        intensity={40}
+                    {/* My-location: center the camera on the user (never moves the pin) */}
+                    <TouchableOpacity
+                        onPress={handleMyLocation}
+                        accessibilityLabel="My location"
+                        activeOpacity={0.8}
                         style={{
+                            position: 'absolute',
+                            bottom: 12,
+                            right: 12,
+                            width: 40,
+                            height: 40,
+                            borderRadius: 20,
                             backgroundColor: 'rgba(0,0,0,0.6)',
-                            borderRadius: 99,
-                            paddingHorizontal: 12,
-                            paddingVertical: 5,
                             borderWidth: 1,
-                            borderColor: 'rgba(255,255,255,0.08)',
-                            overflow: 'hidden',
+                            borderColor: 'rgba(255,255,255,0.15)',
+                            alignItems: 'center',
+                            justifyContent: 'center',
                         }}
                     >
-                        <Text
+                        <NavigationIcon size={18} color={COLORS.fog} />
+                    </TouchableOpacity>
+
+                    {/* Mode hint overlay */}
+                    <View
+                        style={{
+                            position: 'absolute',
+                            top: 12,
+                            left: 12,
+                            zIndex: 10,
+                            pointerEvents: 'none',
+                        }}
+                    >
+                        <BlurView
+                            tint="dark"
+                            intensity={40}
                             style={{
-                                color: COLORS.signal,
-                                fontSize: 10,
-                                fontWeight: '700',
-                                textTransform: 'uppercase',
-                                letterSpacing: 1.2,
+                                backgroundColor: 'rgba(0,0,0,0.6)',
+                                borderRadius: 99,
+                                paddingHorizontal: 12,
+                                paddingVertical: 5,
+                                borderWidth: 1,
+                                borderColor: 'rgba(255,255,255,0.08)',
+                                overflow: 'hidden',
                             }}
                         >
-                            🔵 Placement Mode
-                        </Text>
-                    </BlurView>
+                            <Text
+                                style={{
+                                    color: COLORS.signal,
+                                    fontSize: 10,
+                                    fontWeight: '700',
+                                    textTransform: 'uppercase',
+                                    letterSpacing: 1.2,
+                                }}
+                            >
+                                🔵 Placement Mode
+                            </Text>
+                        </BlurView>
+                    </View>
                 </View>
-            </View>
-        );
+            );
+        } catch {
+            return (
+                <View
+                    style={{
+                        flex: 1,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        backgroundColor: 'rgba(255,255,255,0.03)',
+                        borderRadius: 16,
+                    }}
+                >
+                    <Text style={{ color: COLORS.fog, opacity: 0.4, fontSize: 13 }}>
+                        Map unavailable
+                    </Text>
+                </View>
+            );
+        }
     };
 
     // ── LIST view ─────────────────────────────────────────────────────────────
@@ -860,7 +874,7 @@ export default function MySpotsModal({ visible, onClose }: MySpotsModalProps) {
                             marginBottom: 8,
                         }}
                     >
-                        Location — search or tap the map
+                        Location — search, tap map, or drag pin
                     </Text>
 
                     {/* Address / place search (moves the pin to the match) */}

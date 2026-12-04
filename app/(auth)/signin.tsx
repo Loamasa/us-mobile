@@ -52,7 +52,7 @@ export default function SignInScreen() {
       const code: string = err?.code ?? '';
       if (code.includes('operation-not-allowed') || code.includes('admin-restricted-operation')) {
         setError('Guest access is turned off right now.');
-      } else if (err?.message?.includes('Network')) {
+      } else if (code === 'unavailable' || err?.message?.includes('Network')) {
         setError("Can't reach the server. Check your connection.");
       } else {
         setError(err?.message ?? 'Guest sign-in failed');

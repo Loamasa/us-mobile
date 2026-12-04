@@ -1,8 +1,12 @@
 # Release checklist — first tester APK
 
+> **Archived 2026-12-02, not current.** Written on `main` for a MapLibre build under
+> `lomasas-team`. The first APK shipped instead from `fel/phase1` on 2026-11-28 (OSM map,
+> Expo `fsopelsa`, rules deployed 2026-11-25, sign-up kept open for guests). Current state: [STATUS.md](../../STATUS.md).
+
 > One ordered run-through for shipping the first Android APK to the 20 tester accounts.
-> Written 2026-11-21. Background and commands in detail: [tester-distribution.md](tester-distribution.md),
-> [STATUS.md](../STATUS.md#open--needs-you).
+> Written 2026-11-21. Background and commands in detail: [tester-distribution.md](../tester-distribution.md),
+> [STATUS.md](../../STATUS.md#open--needs-you).
 > Tick boxes in your own copy (or in the PR) as you go.
 
 **Why the order matters**

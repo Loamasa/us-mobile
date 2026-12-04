@@ -20,6 +20,20 @@ use `npm.cmd` / `npx.cmd` in PowerShell. More on toolchain: [development setup](
 | `npx firebase login` | One time. Needed for deploy + prod scripts |
 | `npx eas-cli@25.3.0 login` | One time. Expo account for APK builds |
 
+### After a PC reboot
+
+Nothing starts by itself, and emulator data is not saved between runs. Run these in order:
+
+1. Open `Dev-Terminal.cmd` three times (one terminal each for emulators, seed and web).
+2. Only after `git pull` or a branch switch: `npm ci`. Stop running emulators first, or Windows blocks the reinstall (`EPERM`).
+3. Terminal 1: `npm run emulators`. Wait for "All emulators ready".
+4. Terminal 2: `npm run seed`.
+5. Terminal 3: `npm run web`, then open http://localhost:8081.
+
+The real backend (`us-v1-ff6b3`) and EAS builds are in the cloud and need no start-up.
+If a port is "not open" or "taken", an old emulator is still running: close it, do not change `firebase.json` ports.
+"Unable to find expo in this project" means `node_modules` is broken: run `npm ci`.
+
 ### Run local (browser, fake backend)
 
 Two terminals.
@@ -31,8 +45,8 @@ Two terminals.
 | 3 | `npm run web` | App in browser → http://localhost:8081, auto sign-in as `dev-user` |
 | opt | `npm run freshen` | Keep seeded people "fresh" on map (else they go stale after 5 min) |
 
-Browser map is a stand-in (`src/dev/fakeMaps.tsx`) on real OpenStreetMap streets: drag, zoom, tap to place.
-Good for data/logic/UI, not the native Google map. `EXPO_PUBLIC_DEV_MAP_TILES=off` = plain grid (offline).
+The map on web and Android is `src/dev/fakeMaps.tsx` on real OpenStreetMap streets: drag, zoom, tap to place.
+No Google key needed. iOS uses Apple Maps. `EXPO_PUBLIC_DEV_MAP_TILES=off` = plain grid (offline).
 
 ### Run on phone (development client)
 
@@ -49,23 +63,24 @@ Old Expo Go can NOT run this app (SDK 58 + Maps 1.29).
 | Command | Does | Needs emulators? |
 |---|---|---|
 | `npm run typecheck` | TypeScript. Must pass before commit | no |
-| `npm test` | Encryption, map projection, group pins, Metro proxy, web-map math, map camera, invite generator tests | no |
+| `npm test` | Encryption, map projection, group pins, Metro proxy, web-map math, invite generator tests | no |
 | `npm run check:emulators` | Starts own emulators, seeds, runs everything below, stops | no (stop other emulators first) |
 | `npm run verify` | Projection + group pins + rules checks on live data | yes, seeded |
 | `npm run verify:sdk` | Real Firebase SDK sign-in + read + listener | yes, seeded |
 | `npm run test:rules` | Authorization tests: fake friendship, plain text refused, DM hijack, real accept | yes |
 | `npx expo install --check` | Deps match Expo SDK | no |
 | `npx --yes expo-doctor@latest` | Expo project health | no |
+| `npm run check:maps-key` | Maps key can't reach metered Google APIs ([runbook](docs/maps-key-hardening.md)). Only matters once Android uses Google Maps | no |
 | `npm audit` | Dep advisories ([known ones](docs/dependency-audit.md)) | no |
 
 ### Real backend
 
-Firebase project = `us-v1-ff6b3` (the only project in the app, and the `.firebaserc` default). Expo account = `lomasas-team`.
+Firebase project = `us-v1-ff6b3` (the only project in the app, and the `.firebaserc` default). Expo account = `fsopelsa`.
 
 | Command | Does |
 |---|---|
 | `npx firebase deploy --only auth,firestore` | Push sign-in setting, `firestore.rules`, `firestore.indexes.json` |
-| `node src/dev/provisionTesters.js --count 20` | Make/check tester accounts → `testers-credentials-us-v1-ff6b3.csv` (gitignored, private; first run reads the June `testers-credentials.csv`). Safe to re-run |
+| `node src/dev/provisionTesters.js --count 20` | Make/check tester accounts → `testers-credentials-us-v1-ff6b3.csv` (gitignored, private). Safe to re-run |
 | `node src/dev/provisionTesters.js --emulator --count 3` | Same on emulators → `testers-credentials-emulator.csv` |
 
 ### Ship to testers
@@ -79,7 +94,6 @@ Firebase project = `us-v1-ff6b3` (the only project in the app, and the `.firebas
 Native change (new package, app.json plugin, permissions) → new `npm run apk`.
 Full runbook: [tester distribution](docs/tester-distribution.md). Other channels (Firebase App
 Distribution, Play internal testing): [invites and distribution](docs/invites-and-distribution.md).
-The phone map uses MapLibre with free OpenFreeMap tiles: no API key, no billing.
 
 ### Good to know
 
@@ -90,7 +104,7 @@ The phone map uses MapLibre with free OpenFreeMap tiles: no API key, no billing.
 
 ## Current limitations
 
-- APK not tested on a phone yet (Milestone 1 step 6).
+- Tester APK checked on the Android emulator only; not yet on a real phone (Milestone 1 step 6).
 - CI workflow (`.github/workflows/checks.yml`) not yet seen green on GitHub.
 - Encryption has limits: new phone = old messages unreadable, no forward secrecy, no outside audit. See [encryption](docs/encryption.md).
 - Some dep advisories remain: [dependency audit](docs/dependency-audit.md), `npm audit` for live list.
