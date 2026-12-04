@@ -8,6 +8,7 @@ node_modules/
 dist/
 web-build/
 expo-env.d.ts
+*.apk
 
 # Native
 .kotlin/
@@ -60,3 +61,11 @@ testers-invites*.html
 
 # browser test output
 .playwright-mcp/
+
+.projectmem/events.jsonl
+.projectmem/watch.pid
+.projectmem/watch.log
+.projectmem/structure.json
+
+# Local project memory
+.projectmem/
