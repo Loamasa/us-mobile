@@ -41,3 +41,9 @@ Format:
 
 - Use the existing OpenStreetMap shim on Android and web. Keep one map configuration on the main development line.
 - The tester APK already uses this shim. MapLibre is available in Git history if needed again. Plan Google Maps for the release candidate after key and billing setup.
+
+## 2026-12-04 — Scheduled events have separate visibility and admission
+
+- Put scheduled events in the Events tab. Firestore rules allow any signed-in user to read visible events. Invisible events are readable by the organizer and invitees.
+- Keep attendance per account. Open events accept joins immediately. Private events require the organizer to answer each request.
+- Keep encrypted map gatherings intact. Their recipients are set at creation, which does not fit an event that admits new people later.

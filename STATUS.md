@@ -4,6 +4,7 @@
 > History: [docs/CHANGELOG.md](docs/CHANGELOG.md). Gotchas: [.context/memory.md](.context/memory.md).
 
 ## Last Updated
+2026-12-04 — Added a scheduled Events tab with independent visibility and admission settings. The existing tester APK needs an app update and the event rules must be deployed before testing this flow against production.
 2026-12-04 — Merged the tester line into "main". Android and web continue to use the OpenStreetMap shim. The MapLibre implementation is available in Git history.
 2026-12-03 — Guest sign-in fix (`efc8dfc`), own location dot on the Android map, and a Share-your-handle button in Add Friend added to `fel/phase1`, uncommitted ([changelog](docs/CHANGELOG.md)).
 2026-12-02 — `main` merged into `fel/phase1`: every branch's work is now in this line. Kept the OSM map shim and Expo `fsopelsa`; `main`'s MapLibre swap (PR #6) was left out on purpose ([changelog](docs/CHANGELOG.md)).
@@ -38,7 +39,7 @@ NativeWind 4.2.7 + Tailwind 3 · Firebase JS SDK 12. Android only.
 2. Background location not built.
 3. Push notifications not built: unread dot only shows with app open.
 4. Minor: `provisionTesters.js` writes `avatarUrl: ''` (type `string | null`); dev fixture password `test123456` in the JS bundle (`src/dev/devAccounts.ts`, `app/_layout.tsx`); inline `style={}` in 26 screens and components, not only chat (CLAUDE.md asks for `className`).
-5. Onboarding slides 2–3 pitch Cultures + Events, but Communities tab is "Coming soon".
+5. Onboarding still describes the broader Cultures and Events concept. Scheduled events are available in the Events tab.
 6. Tutorial overlays — backlog.
 7. Dep advisories: 17 moderate, all dev/CLI/build tools (re-checked 2026-11-30) — [audit](docs/dependency-audit.md).
 
