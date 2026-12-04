@@ -69,6 +69,7 @@ export default function FriendMarker({ entity, onPress }: FriendMarkerProps) {
         {/* Avatar with online indicator; rose tint when signal is active */}
         <UserAvatar
           displayName={friend.displayName}
+          avatarUrl={friend.avatarUrl}
           size="md"
           showStatus
           status={friend.isOnline ? 'online' : 'offline'}

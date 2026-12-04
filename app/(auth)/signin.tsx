@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { View, Text, TextInput, Pressable } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { signInAnonymously, signInWithEmailAndPassword } from 'firebase/auth';
 import { collection, getDocs, limit, query } from 'firebase/firestore';
 import * as Location from 'expo-location';
@@ -23,6 +23,7 @@ export default function SignInScreen() {
   const [error, setError] = useState('');
   const [focusedField, setFocusedField] = useState<'id' | 'password' | null>(null);
   const router = useRouter();
+  const { guestSetupFailed } = useLocalSearchParams<{ guestSetupFailed?: string }>();
 
   // Permission already granted → straight to the map. Otherwise only a truly
   // fresh account (no spots yet) gets the first-run permissions → spots flow;
@@ -111,6 +112,12 @@ export default function SignInScreen() {
         <Text className="text-fog/40 text-xs uppercase tracking-[3px] mb-8">
           Tester access — use the ID you were given.
         </Text>
+
+        {guestSetupFailed === '1' ? (
+          <Text accessibilityRole="alert" className="text-red-400 text-sm mb-6">
+            We couldn't finish setting up your guest account. Check your connection, then reopen the app to try again.
+          </Text>
+        ) : null}
 
         {/* Account ID */}
         <Text className="text-signal text-xs font-bold uppercase tracking-[3px] mb-2">

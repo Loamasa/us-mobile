@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, Alert, ActivityIndicator } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, Alert, ActivityIndicator, Platform } from 'react-native';
 import {
   EmailAuthProvider,
   onAuthStateChanged,
@@ -14,6 +14,8 @@ import type { UserProfile } from '@/types';
 import UserAvatar from '@/components/UserAvatar';
 import SettingsDetailLayout from '@/components/settings/SettingsDetailLayout';
 import { CameraIcon, CheckIcon } from '@/components/ui/icons';
+import errorMessage from '@/lib/errorMessage';
+import pickAvatar, { pendingAvatar } from '@/features/profile/pickAvatar';
 
 const MIN_PASSWORD_LENGTH = 10;
 
@@ -27,6 +29,7 @@ export default function AccountSettingsScreen() {
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [changingPassword, setChangingPassword] = useState(false);
+  const [savingPhoto, setSavingPhoto] = useState(false);
 
   useEffect(() => {
     return onAuthStateChanged(auth, (user) => setUserId(user?.uid ?? undefined));
@@ -37,6 +40,13 @@ export default function AccountSettingsScreen() {
     setProfile(null);
     if (!userId) return;
     return onUserProfile(userId, setProfile);
+  }, [userId]);
+
+  // A photo taken just before Android killed the app is saved on return.
+  useEffect(() => {
+    if (!userId || Platform.OS === 'web') return;
+    savePhoto(() => pendingAvatar().then((uri) => uri ?? undefined));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per signed-in user
   }, [userId]);
 
   // Populate the form once, from the first profile snapshot — later snapshots
@@ -68,11 +78,50 @@ export default function AccountSettingsScreen() {
       console.error('account save failed', err);
       Alert.alert(
         'Could not save',
-        err instanceof Error ? err.message : 'Check emulator connection.'
+        errorMessage(err, 'Check your connection and try again.')
       );
     } finally {
       setSaving(false);
     }
+  };
+
+  // next() resolves to the new photo, null to remove it, or undefined if the
+  // user cancelled. The profile listener shows the result once saved.
+  const savePhoto = async (next: () => Promise<string | null | undefined>) => {
+    if (!userId || savingPhoto) return;
+    setSavingPhoto(true);
+    try {
+      const avatarUrl = await next();
+      if (avatarUrl !== undefined) {
+        await updateDoc(doc(db, 'users', userId), { avatarUrl });
+      }
+    } catch (err: unknown) {
+      console.error('avatar save failed', err);
+      Alert.alert('Could not update photo', errorMessage(err, 'Check your connection and try again.'));
+    } finally {
+      setSavingPhoto(false);
+    }
+  };
+
+  const fromPicker = (source: 'camera' | 'library') => () =>
+    pickAvatar(source).then((uri) => uri ?? undefined);
+
+  const handleAvatarPress = () => {
+    // Alert is a no-op on web (and Android shows at most three buttons): go
+    // straight to the library there.
+    if (Platform.OS === 'web') return savePhoto(fromPicker('library'));
+    Alert.alert(
+      'Profile photo',
+      'Friends see it on the map and in chats.',
+      [
+        profile?.avatarUrl
+          ? { text: 'Remove', style: 'destructive', onPress: () => savePhoto(async () => null) }
+          : { text: 'Cancel', style: 'cancel' },
+        { text: 'Take photo', onPress: () => savePhoto(fromPicker('camera')) },
+        { text: 'Choose photo', onPress: () => savePhoto(fromPicker('library')) },
+      ],
+      { cancelable: true }
+    );
   };
 
   const canChangePassword =
@@ -120,11 +169,17 @@ export default function AccountSettingsScreen() {
           <View className="items-center mb-8">
             <TouchableOpacity
               activeOpacity={0.8}
-              onPress={() =>
-                Alert.alert('Photo coming soon', 'Custom profile photos arrive in a later build.')
-              }
+              onPress={handleAvatarPress}
+              disabled={savingPhoto}
+              accessibilityRole="button"
+              accessibilityLabel="Change profile photo"
             >
-              <UserAvatar displayName={profile.displayName} size="xl" />
+              <UserAvatar displayName={profile.displayName} avatarUrl={profile.avatarUrl} size="xl" />
+              {savingPhoto && (
+                <View className="absolute inset-0 rounded-full bg-void/60 items-center justify-center">
+                  <ActivityIndicator color={COLORS.fog} />
+                </View>
+              )}
               <View className="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-void border border-glass-border items-center justify-center">
                 <CameraIcon size={14} color={COLORS.fog} />
               </View>

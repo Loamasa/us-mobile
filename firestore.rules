@@ -10,6 +10,14 @@ service cloud.firestore {
              || get(profilePath).data.get('settings', {}).get('allowFriendRequests', true) != false;
     }
 
+    // Profile photo: null or '' (none; provisionTesters writes ''), or a small
+    // inline JPEG (see pickAvatar.ts). No URLs, so a profile can't make friends'
+    // phones fetch from a server it controls.
+    function isAvatar(a) {
+      return a == null || a == ''
+        || (a is string && a.size() <= 100000 && a.matches('data:image/jpeg;base64,[A-Za-z0-9+/=]+'));
+    }
+
     // End-to-end encrypted text, see docs/encryption.md. Plain strings are
     // rejected, so a client can't store message text unencrypted by mistake.
     function isEnvelope(e) {
@@ -42,12 +50,15 @@ service cloud.firestore {
       // or a new account could pose as someone else in a friend request.
       allow create: if request.auth != null
                     && request.auth.uid == userId
-                    && getAfter(/databases/$(database)/documents/handles/$(request.resource.data.handle)).data.userId == request.auth.uid;
+                    && getAfter(/databases/$(database)/documents/handles/$(request.resource.data.handle)).data.userId == request.auth.uid
+                    && isAvatar(request.resource.data.get('avatarUrl', null));
       allow update: if request.auth != null
                     && request.auth.uid == userId
                     && request.resource.data.handle == resource.data.handle
                     && (request.resource.data.get('currentSignal', null) == null
-                        || isEnvelope(request.resource.data.currentSignal));
+                        || isEnvelope(request.resource.data.currentSignal))
+                    && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['avatarUrl'])
+                        || isAvatar(request.resource.data.get('avatarUrl', null)));
 
       // Both friend records must be created while the recipient accepts a pending request.
       match /friends/{friendId} {

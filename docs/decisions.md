@@ -12,6 +12,18 @@ Format:
 - Replaces: <older entry, if any>
 ```
 
+## 2026-12-04 — Profile photos stored inline, not encrypted
+- Decision: a profile photo is a 256 px JPEG data URI on `users/{uid}.avatarUrl` (`expo-image-picker` + `expo-image-manipulator`, camera or library). It is readable like the display name. `firestore.rules` accept only `null`, `''` or a `data:image/jpeg;base64,` string up to 100,000 characters, checked only when the field changes. `UserAvatar` shows nothing else. `android.permission.CAMERA` is no longer in `blockedPermissions`: the picker's camera needs it, and Android asks the user the first time.
+- Why: the owner wanted photos in the next tester APK, and chose the simple, unencrypted route. Firebase Storage needs the paid plan for new buckets. Inline data keeps everything on the free plan and reuses the profile listeners the app already has.
+- Rejected: Firebase Storage (needs Blaze); photos sealed to friends like locations (about a day of work, revisit after M1); URLs (any client could make friends' phones fetch from a server it controls).
+- Replaces: none.
+
+## 2026-12-04 — Bound the guest setup wait
+- Decision: stop waiting for the guest profile batch after eight seconds and explain recovery on the sign-in screen. Firestore may finish the atomic write when the device reconnects.
+- Why: a dropped connection can leave the write promise pending and the app stuck at startup.
+- Rejected: waiting indefinitely or starting another batch after the timeout, which could race the queued write.
+- Replaces: none.
+
 ## 2026-12-04 — Keep Codex onboarding with US
 - Decision: use the existing checkout for Codex. Start from `AGENTS.md`, the shared docs, and `.context/project-map.md`. Read Claude handoffs as dated snapshots.
 - Why: new sessions can recover the same context from the branch and existing Project Memory and CodeGraph tools.

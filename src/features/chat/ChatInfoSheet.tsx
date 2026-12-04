@@ -25,6 +25,7 @@ import {
 } from '@/components/ui/icons';
 import { COLORS } from '@/config/constants';
 import type { ChatSummary, LocationPresence, UserProfile } from '@/types';
+import errorMessage from '@/lib/errorMessage';
 
 // RNW's Alert.alert is a NO-OP — a destructive action confirmed via Alert
 // silently does nothing on web. Browser builds fall back to window.confirm.
@@ -111,7 +112,7 @@ export default function ChatInfoSheet({
           console.error('leaveGroupChat failed', e);
           Alert.alert(
             'Could not leave',
-            e instanceof Error ? e.message : 'Try again.'
+            errorMessage(e, 'Try again.')
           );
         });
       }
@@ -134,7 +135,7 @@ export default function ChatInfoSheet({
             console.error('removeFriend failed', e);
             Alert.alert(
               'Could not remove',
-              e instanceof Error ? e.message : 'Try again.'
+              errorMessage(e, 'Try again.')
             );
           } finally {
             setBusy(false);
@@ -158,7 +159,7 @@ export default function ChatInfoSheet({
       } catch (e) {
         Alert.alert(
           'Could not open chat',
-          e instanceof Error ? e.message : 'Try again.'
+          errorMessage(e, 'Try again.')
         );
       } finally {
         setBusy(false);
@@ -184,7 +185,7 @@ export default function ChatInfoSheet({
 
     return (
       <View className="items-center pt-2">
-        <UserAvatar displayName={profile?.displayName ?? '?'} size="lg" />
+        <UserAvatar displayName={profile?.displayName ?? '?'} avatarUrl={profile?.avatarUrl} size="lg" />
         <Text className="text-fog text-xl font-bold mt-3">
           {profile?.displayName ?? 'Unknown'}
         </Text>
@@ -288,6 +289,7 @@ export default function ChatInfoSheet({
             >
               <UserAvatar
                 displayName={profile?.displayName ?? '?'}
+                avatarUrl={profile?.avatarUrl}
                 size="sm"
                 showStatus
                 status={live ? 'online' : 'offline'}

@@ -37,6 +37,7 @@ import { calculateCentroid } from '@/utils/distance';
 import { MapPinIcon, UsersIcon } from '@/components/ui/icons';
 import type { Timestamp } from 'firebase/firestore';
 import type { ChatSummary, LocationPresence, Message, UserProfile } from '@/types';
+import errorMessage from '@/lib/errorMessage';
 
 // "14:05" — pending serverTimestamps (null) render nothing.
 function formatClock(t: Timestamp | null | undefined): string {
@@ -322,7 +323,7 @@ export default function ChatDetailScreen() {
       setInput((current) => current || content);
       Alert.alert(
         'Could not send',
-        e instanceof Error ? e.message : 'Check your connection and try again.'
+        errorMessage(e, 'Check your connection and try again.')
       );
     }
   }, [chatId, userId, input, chatKeys.recipients]);
@@ -382,6 +383,7 @@ export default function ChatDetailScreen() {
             <View style={{ marginRight: 8, marginTop: 2 }}>
               <UserAvatar
                 displayName={displayName}
+                avatarUrl={sender?.avatarUrl}
                 size="sm"
                 tint="signal"
               />

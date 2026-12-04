@@ -14,7 +14,7 @@ Contact for anything in this notice: **pal.schakonat@gmail.com**.
 
 ## What we store
 
-- **Account**: sign-in email (tester accounts only; guests have none), display name, unique handle, bio.
+- **Account**: sign-in email (tester accounts only; guests have none), display name, unique handle, bio, and a profile photo if you add one.
 - **Spots**: the places you define. Your spots list is visible only to you.
 - **Location**: see the next section — this is the one that matters.
 - **Messages**: your chats and group chats.
@@ -39,8 +39,8 @@ they are meant for can read them. We cannot read them, and neither can Google.
 The encryption key stays on your phone, so if you uninstall the app or change
 phone, old messages and spots **cannot be recovered**.
 
-We can still see what the service needs to work: your display name, handle and
-bio, who is friends and in which chat, and when things happen (not what was said).
+We can still see what the service needs to work: your display name, handle,
+bio and profile photo, who is friends and in which chat, and when things happen (not what was said).
 The encryption has not been independently audited yet.
 
 ## Where it lives

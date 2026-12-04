@@ -15,7 +15,22 @@
       "mcp__Claude_Preview__preview_console_logs",
       "mcp__Claude_Preview__preview_logs",
       "mcp__Claude_Preview__preview_screenshot",
-      "mcp__Claude_Preview__preview_list"
+      "mcp__Claude_Preview__preview_list",
+      "PowerShell(Get-ChildItem *)",
+      "PowerShell(Select-String *)",
+      "PowerShell(Get-Content *)",
+      "PowerShell(Test-Path *)",
+      "PowerShell(Get-Command *)",
+      "Bash(npm run typecheck)",
+      "PowerShell(npm run typecheck)",
+      "Bash(npm test)",
+      "PowerShell(npm test)",
+      "mcp__Claude_Browser__find",
+      "mcp__Claude_Browser__get_page_text",
+      "mcp__plugin_playwright_playwright__browser_snapshot",
+      "mcp__codegraph__codegraph_explore",
+      "Bash(node src/dev/checkMapsKey.js)",
+      "PowerShell(node src/dev/checkMapsKey.js)"
     ]
   }
 }

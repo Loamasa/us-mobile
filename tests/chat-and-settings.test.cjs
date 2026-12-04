@@ -101,3 +101,57 @@ test('chat snapshots with identical members keep the profile listeners', () => {
   assert.deepEqual(closed.slice().sort(), ['friend', 'me']);
   assert.deepEqual(opened.slice(2), ['me']);
 });
+
+test('guest recovery only uses the current auth session and explains a failed setup', async () => {
+  const guest = { uid: 'guest', isAnonymous: true };
+  const anotherGuest = { uid: 'another-guest', isAnonymous: true };
+  const auth = { currentUser: null };
+  const state = [];
+  const setups = [];
+  let stateIndex = 0;
+  let onUser;
+  const Index = loadScreen('app/index.tsx', {
+    react: {
+      useState: (initial) => {
+        const index = stateIndex++;
+        if (!(index in state)) state[index] = typeof initial === 'function' ? initial() : initial;
+        return [state[index], (value) => { state[index] = value; }];
+      },
+      useEffect: (subscribe) => { if (!onUser) subscribe(); },
+    },
+    'expo-router': { Redirect: 'Redirect' },
+    'firebase/auth': { onAuthStateChanged: (_auth, callback) => { onUser = callback; } },
+    '@/config/firebase': { auth },
+    '@/features/auth/ensureGuestProfile': { __esModule: true,
+      default: () => new Promise((resolve, reject) => setups.push({ resolve, reject })),
+    },
+  });
+  const render = () => {
+    stateIndex = 0;
+    return Index();
+  };
+  const signIn = (user) => {
+    auth.currentUser = user;
+    onUser(user);
+  };
+  render();
+  signIn(guest);
+  signIn(anotherGuest);
+  signIn(guest);
+  setups[0].resolve();
+  setups[1].reject(new Error('stale failure'));
+  await Promise.resolve();
+  assert.notEqual(render().type, 'Redirect', 'Earlier sessions cannot finish current guest setup');
+
+  setups[2].reject(new Error('current failure'));
+  await Promise.resolve();
+  const href = render().props.href;
+  assert.equal(href.pathname, '/(auth)/signin');
+  const SignInScreen = loadScreen('app/(auth)/signin.tsx', {
+    react: { useState: (initial) => [initial] },
+    'expo-router': { useRouter: () => ({}), useLocalSearchParams: () => href.params },
+    '@/config/constants': { GUEST_SIGN_IN_ENABLED: false },
+  });
+  const notice = findElement(SignInScreen(), (item) => item.props?.accessibilityRole === 'alert');
+  assert.match(notice.props.children, /finish setting up your guest account/i);
+});

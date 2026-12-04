@@ -134,6 +134,7 @@ export default function ClusterCard({
             >
               <UserAvatar
                 displayName={friend.displayName}
+                avatarUrl={friend.avatarUrl}
                 size="sm"
                 tint={friend.signal ? 'rose' : 'signal'}
               />

@@ -58,10 +58,13 @@ import {
   CheckIcon,
 } from '@/components/ui/icons';
 import { COLORS } from '@/config/constants';
+import errorMessage from '@/lib/errorMessage';
 
 type ChatRow = {
   chat: ChatSummary;
   title: string;
+  // DM: the peer's photo. Groups have none yet.
+  avatarUrl?: string | null;
   subtitle: string;
   timestampLabel: string;
   peerId?: string;
@@ -278,6 +281,7 @@ export default function ChatsScreen() {
         return {
           chat,
           title: peer?.displayName ?? 'Unknown',
+          avatarUrl: peer?.avatarUrl,
           subtitle: chat.lastMessage ?? 'Say hi…',
           timestampLabel: formatTimestamp(chat.lastMessageAt ?? chat.createdAt),
           peerId,
@@ -393,7 +397,7 @@ export default function ChatsScreen() {
       setHandleInput('');
       setAddSuccess(sanitized);
     } catch (err) {
-      setAddError(err instanceof Error ? err.message : 'Failed to send request');
+      setAddError(errorMessage(err, 'Failed to send request'));
     } finally {
       setAddLoading(false);
     }
@@ -407,7 +411,7 @@ export default function ChatsScreen() {
       console.error('acceptFriendRequest failed', e);
       Alert.alert(
         'Could not accept',
-        e instanceof Error ? e.message : 'Check your connection and try again.'
+        errorMessage(e, 'Check your connection and try again.')
       );
     }
   };
@@ -420,7 +424,7 @@ export default function ChatsScreen() {
       console.error('rejectFriendRequest failed', e);
       Alert.alert(
         'Could not ignore',
-        e instanceof Error ? e.message : 'Check your connection and try again.'
+        errorMessage(e, 'Check your connection and try again.')
       );
     }
   };
@@ -466,7 +470,7 @@ export default function ChatsScreen() {
       closeCompose();
       router.push(`/chat/${chatId}`);
     } catch (e) {
-      Alert.alert('Could not start chat', e instanceof Error ? e.message : '');
+      Alert.alert('Could not start chat', errorMessage(e, ''));
     } finally {
       setComposeBusy(false);
     }
@@ -553,6 +557,7 @@ export default function ChatsScreen() {
               <GlassCard key={req.id} className="mb-2 flex-row items-center">
                 <UserAvatar
                   displayName={profile?.displayName}
+                  avatarUrl={profile?.avatarUrl}
                   size="md"
                   showStatus
                   status="online"
@@ -634,6 +639,7 @@ export default function ChatsScreen() {
               <GlassCard className="mb-2 flex-row items-center">
                 <UserAvatar
                   displayName={item.title}
+                  avatarUrl={item.avatarUrl}
                   size="md"
                   showStatus={item.chat.type === 'DM'}
                   status={item.peerVisible ? 'online' : 'offline'}
@@ -947,6 +953,7 @@ export default function ChatsScreen() {
                     >
                       <UserAvatar
                         displayName={item.profile?.displayName}
+                        avatarUrl={item.profile?.avatarUrl}
                         size="sm"
                         showStatus
                         status={

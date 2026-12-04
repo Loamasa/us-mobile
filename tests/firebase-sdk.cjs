@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const { initializeApp, deleteApp } = require('firebase/app');
 const { getAuth, connectAuthEmulator, signInWithEmailAndPassword, signInAnonymously, signOut } = require('firebase/auth');
-const { getFirestore, connectFirestoreEmulator, doc, getDoc, setDoc, onSnapshot, terminate, disableNetwork } = require('firebase/firestore');
+const { getFirestore, connectFirestoreEmulator, doc, getDoc, setDoc, onSnapshot, terminate, disableNetwork, enableNetwork } = require('firebase/firestore');
 const { default: ensureGuestProfile } = require('../.expo/test-build/features/auth/ensureGuestProfile.js');
 
 const app = initializeApp({ projectId: 'us-v1-ff6b3', apiKey: 'emulator-only' }, 'firebase-sdk-verification');
@@ -81,6 +81,40 @@ async function checkGuestProfile() {
       await deleteApp(coldApp);
     }
     console.log('PASS: offline guest check fails with code unavailable');
+
+    const deniedDraw = random();
+    let attempts = 0;
+    Math.random = () => {
+      attempts += 1;
+      return deniedDraw;
+    };
+    await assert.rejects(ensureGuestProfile(db, 'missing-guest-with-different-uid'), { code: 'permission-denied' });
+    assert.equal(attempts, 1, 'A denied write with a free handle is not retried');
+    Math.random = random;
+
+    await signOut(auth);
+    const pending = (await signInAnonymously(auth)).user;
+    const pendingDraw = random();
+    let disconnected;
+    Math.random = () => {
+      // The profile read has finished. Queue the network outage before commit.
+      disconnected ??= disableNetwork(db);
+      return pendingDraw;
+    };
+    try {
+      await assert.rejects(ensureGuestProfile(db, pending.uid), /Guest setup timed out/);
+      assert.ok(disconnected, 'The test dropped the connection during setup');
+    } finally {
+      Math.random = random;
+      await disconnected;
+      await enableNetwork(db);
+    }
+    await ensureGuestProfile(db, pending.uid);
+    const recovered = await getDoc(doc(db, 'users', pending.uid));
+    const recoveredHandle = await getDoc(doc(db, 'handles', guestHandle(pendingDraw)));
+    assert.equal(recovered.data().handle, guestHandle(pendingDraw));
+    assert.equal(recoveredHandle.data().userId, pending.uid);
+    console.log('PASS: guest commit times out offline and recovers after reconnecting');
   } finally {
     Math.random = random;
   }

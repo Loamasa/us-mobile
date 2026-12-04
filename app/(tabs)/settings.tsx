@@ -12,6 +12,7 @@ import { useRouter } from 'expo-router';
 import { signOut, onAuthStateChanged } from 'firebase/auth';
 import * as Application from 'expo-application';
 import Constants from 'expo-constants';
+import * as Updates from 'expo-updates';
 import { auth } from '@/config/firebase';
 import { onUserProfile, deleteLocation, onUserSpots } from '@/lib/firestore';
 import { COLORS, SUPPORT_EMAIL } from '@/config/constants';
@@ -61,13 +62,15 @@ export default function SettingsScreen() {
     Constants.expoConfig?.version ??
     '?';
   const buildNumber = Application.nativeBuildVersion;
+  // Which JS the phone runs: the APK's own bundle, or an OTA update on top of it.
+  const jsBuild = Updates.updateId ? `update ${Updates.updateId.slice(0, 8)}` : 'built-in';
 
   const handleReportBug = async () => {
     const subject = encodeURIComponent(
       `us bug report — v${appVersion}${buildNumber ? ` (${buildNumber})` : ''} ${Platform.OS}`
     );
     const body = encodeURIComponent(
-      `What happened:\n\nWhat I expected:\n\nSteps to reproduce:\n\n— sent from us v${appVersion}, ${Platform.OS}`
+      `What happened:\n\nWhat I expected:\n\nSteps to reproduce:\n\n— sent from us v${appVersion}${buildNumber ? ` (${buildNumber})` : ''}, ${Platform.OS}, runtime ${Updates.runtimeVersion?.slice(0, 8) ?? '?'}, ${jsBuild}`
     );
     const url = `mailto:${SUPPORT_EMAIL}?subject=${subject}&body=${body}`;
     try {
@@ -115,7 +118,7 @@ export default function SettingsScreen() {
         onPress={() => router.push('/settings/account')}
         className="bg-glass border border-glass-border rounded-2xl p-4 mb-6 flex-row items-center"
       >
-        <UserAvatar displayName={profile?.displayName ?? '?'} size="lg" />
+        <UserAvatar displayName={profile?.displayName ?? '?'} avatarUrl={profile?.avatarUrl} size="lg" />
         <View className="flex-1 ml-4">
           <Text className="text-fog text-lg font-bold">
             {profile?.displayName ?? 'Not signed in'}
@@ -200,7 +203,7 @@ export default function SettingsScreen() {
       {/* Version footer — testers quote this in bug reports */}
       <Text className="text-fog/25 text-xs text-center mt-6">
         us v{appVersion}
-        {buildNumber ? ` (build ${buildNumber})` : ''}
+        {buildNumber ? ` (build ${buildNumber})` : ''} · {jsBuild}
       </Text>
 
       <MySpotsModal visible={showSpotsModal} onClose={() => setShowSpotsModal(false)} />

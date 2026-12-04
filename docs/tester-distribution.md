@@ -35,7 +35,7 @@ npm run apk
 
 - 10–30 min in Expo cloud (free queue). Done → terminal + https://expo.dev show the build page. Send testers the direct `.apk` download link from that page: it starts the download at once.
 - Send link any way (WhatsApp, Signal, mail). Normal HTTPS link.
-- JS-only fix → no rebuild:
+- JS-only fix → no rebuild, if the runtime still matches the testers' APK (check: [README → Ship to testers](../README.md#ship-to-testers)):
 
 ```bash
 npx eas-cli@25.3.0 update --channel tester --environment preview --message "fix chat send"

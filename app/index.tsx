@@ -20,14 +20,20 @@ export default function Index() {
     const [guestReady, setGuestReady] = useState<boolean | null>(null);
 
     useEffect(() => {
-        return onAuthStateChanged(auth, (u) => {
+        let authChange = 0;
+        const unsubscribe = onAuthStateChanged(auth, (u) => {
+            const change = ++authChange;
             setUser(u);
             setResolved(true);
             setGuestReady(null);
             if (u?.isAnonymous) {
+                const isCurrent = () => authChange === change && auth.currentUser?.uid === u.uid;
                 ensureGuestProfile(db, u.uid).then(
-                    () => setGuestReady(true),
+                    () => {
+                        if (isCurrent()) setGuestReady(true);
+                    },
                     (e) => {
+                        if (!isCurrent()) return;
                         console.warn('Guest setup failed:', e);
                         // Offline launch: Firestore has no cache yet, so even a set-up guest
                         // fails here. Let them in; the next online launch finishes setup.
@@ -36,10 +42,14 @@ export default function Index() {
                 );
             }
         });
+        return () => {
+            authChange++;
+            unsubscribe();
+        };
     }, []);
 
     if (user?.isAnonymous && guestReady === false) {
-        return <Redirect href="/(auth)/signin" />;
+        return <Redirect href={{ pathname: '/(auth)/signin', params: { guestSetupFailed: '1' } }} />;
     }
 
     if (!resolved || (user?.isAnonymous && guestReady === null)) {

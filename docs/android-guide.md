@@ -23,8 +23,9 @@ The app has no sign-up screen. People sign in with a tester account or as a gues
 Android uses the same OpenStreetMap map as the browser (`src/dev/fakeMaps.tsx`, picked in
 `metro.config.js`). No Maps key, no billing. Drag to pan, pinch or +/- to zoom.
 
-3. **Nothing to do**: the map is built into tester APK `c15413c4-…` (2026-11-28).
-   Later map fixes that are JS-only can go out as an OTA update to that APK.
+3. **Nothing to do**: the map is built into every tester APK. `c15413c4-…` (2026-11-28) can't get
+   OTA updates any more (its runtime is older than `d4d321e`), so the own-location dot and later
+   map fixes need the next `npm run apk`.
 
 Limit: OSM's free tiles are for light use (fine for ~20 testers). A public release needs
 another tile source. The Google key steps in [maps-key-hardening.md](maps-key-hardening.md)

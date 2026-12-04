@@ -52,6 +52,7 @@ import {
   ZapIcon,
 } from '@/components/ui/icons';
 import type { UserSpot, UserProfile, ChatSummary, MapEntity, Broadcast } from '@/types';
+import errorMessage from '@/lib/errorMessage';
 import type MapView from 'react-native-maps';
 
 
@@ -297,7 +298,7 @@ export default function MapScreen() {
       if (newValue) await deleteLocation(userId);
     } catch (err) {
       console.error('toggleGhostMode failed:', err);
-      Alert.alert('Error', 'Could not toggle ghost mode. Check emulator connection.');
+      Alert.alert('Could not change ghost mode', errorMessage(err, 'Check your connection and try again.'));
     }
   };
 
@@ -325,7 +326,7 @@ export default function MapScreen() {
       console.error('getOrCreateDmChat failed', e);
       Alert.alert(
         'Could not open chat',
-        e instanceof Error ? e.message : 'Check emulator connection.'
+        errorMessage(e, 'Check your connection and try again.')
       );
     } finally {
       setOpeningChat(false);
@@ -361,7 +362,7 @@ export default function MapScreen() {
       console.error('getOrCreateGroupChat failed', e);
       Alert.alert(
         'Could not open chat',
-        e instanceof Error ? e.message : 'Check emulator connection.'
+        errorMessage(e, 'Check your connection and try again.')
       );
     } finally {
       setOpeningChat(false);
@@ -392,7 +393,7 @@ export default function MapScreen() {
       console.error('open broadcast chat failed', e);
       Alert.alert(
         'Could not open chat',
-        e instanceof Error ? e.message : 'Check emulator connection.'
+        errorMessage(e, 'Check your connection and try again.')
       );
     } finally {
       setOpeningChat(false);
@@ -457,7 +458,7 @@ export default function MapScreen() {
       console.error('createBroadcast failed', e);
       Alert.alert(
         'Could not broadcast',
-        e instanceof Error ? e.message : 'Check emulator connection.'
+        errorMessage(e, 'Check your connection and try again.')
       );
     }
   };

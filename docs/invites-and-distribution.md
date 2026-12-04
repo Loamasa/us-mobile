@@ -20,11 +20,12 @@ map event, not invites to the app.
 3. They install (allow "unknown apps" for the browser), sign in, set a name, change their
    password, add friends by `@handle`.
 
-**Accounts:** 20 pre-made tester accounts, or "Continue as guest" (anonymous, lives only on
-that phone; since 2026-11-27). No self-registration with own password yet.
+**Accounts:** 20 pre-made tester accounts. "Continue as guest" (anonymous, lives only on that
+phone) is hidden since 2026-12-03; existing guests keep working. No self-registration with own
+password yet.
 
-**Tester APK:** `c15413c4-…` (2026-11-28), checked on the emulator. Current state:
-[STATUS](../STATUS.md) item 4.
+**Tester APK:** `c15413c4-…` (2026-11-28), checked on the emulator. It can't get OTA updates
+any more; a new APK is due. Current state: [STATUS](../STATUS.md) "Open — needs you" item 1.
 
 **Ready-made messages:** `src/dev/testerInvites.js` turns the credentials CSV + the install
 link into one message per tester, as a local page with **SMS / Email / WhatsApp / Copy**

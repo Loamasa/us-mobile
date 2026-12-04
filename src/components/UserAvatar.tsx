@@ -1,4 +1,4 @@
-import { View, Text } from 'react-native';
+import { View, Text, Image } from 'react-native';
 import { COLORS } from '@/config/constants';
 
 type AvatarStatus = 'online' | 'away' | 'offline';
@@ -55,8 +55,13 @@ const STATUS_COLOR: Record<AvatarStatus, string> = {
     offline: '#6B7280',
 };
 
+// Only inline JPEGs from pickAvatar are shown. Anything else (an http URL some
+// client wrote) would make every viewer's phone fetch it, leaking their IP.
+const AVATAR_PREFIX = 'data:image/jpeg;base64,';
+
 export default function UserAvatar({
     displayName = '?',
+    avatarUrl,
     size = 'md',
     status,
     showStatus = false,
@@ -80,18 +85,27 @@ export default function UserAvatar({
                     borderColor: TINT_BORDER[tint],
                     alignItems: 'center',
                     justifyContent: 'center',
+                    overflow: 'hidden',
                 }}
             >
-                <Text
-                    style={{
-                        color: COLORS.fog,
-                        fontSize,
-                        fontWeight: '700',
-                        letterSpacing: 0.5,
-                    }}
-                >
-                    {initial}
-                </Text>
+                {avatarUrl?.startsWith(AVATAR_PREFIX) ? (
+                    <Image
+                        source={{ uri: avatarUrl }}
+                        accessibilityIgnoresInvertColors
+                        style={{ width: px, height: px, borderRadius: px / 2 }}
+                    />
+                ) : (
+                    <Text
+                        style={{
+                            color: COLORS.fog,
+                            fontSize,
+                            fontWeight: '700',
+                            letterSpacing: 0.5,
+                        }}
+                    >
+                        {initial}
+                    </Text>
+                )}
             </View>
 
             {/* Status dot */}

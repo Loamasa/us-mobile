@@ -37,6 +37,7 @@ import {
 import RadiusChips from '@/features/spots/RadiusChips';
 import ScheduleFields from '@/features/spots/ScheduleFields';
 import type { UserSpot } from '@/types';
+import errorMessage from '@/lib/errorMessage';
 
 // ─── Icons ───────────────────────────────────────────────────────────────────
 
@@ -264,7 +265,7 @@ export default function MySpotsModal({ visible, onClose }: MySpotsModalProps) {
             handleBack();
         } catch (err) {
             console.error('Save spot failed:', err);
-            Alert.alert('Error', 'Could not save spot. Is the emulator running?');
+            Alert.alert('Could not save spot', errorMessage(err, 'Check your connection and try again.'));
         } finally {
             setSaving(false);
         }

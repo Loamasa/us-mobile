@@ -143,6 +143,25 @@ test('a new profile can use a handle its owner reserved first', async () => {
   assert.equal(await write(`users/${user.localId}`, { displayName: 'Newcomer', handle }, user.idToken), 200);
 });
 
+// ── Profile photos: only a small inline JPEG, never a URL ──
+test('a profile photo can be a small inline JPEG, and removed again', async () => {
+  const path = `users/${alice.localId}`;
+  const jpeg = `data:image/jpeg;base64,${Buffer.alloc(3000, 7).toString('base64')}`;
+  assert.equal(await write(path, { avatarUrl: jpeg }, alice.idToken, ['avatarUrl']), 200);
+  assert.equal(await write(path, { avatarUrl: null }, alice.idToken, ['avatarUrl']), 200);
+});
+test('a profile with an old empty photo field can still be updated', async () => {
+  const path = `users/${dana.localId}`;
+  await fixture(path, { handle: 'dana', avatarUrl: '', displayName: 'Dana' });
+  assert.equal(await write(path, { displayName: 'Dana B' }, dana.idToken, ['displayName']), 200);
+});
+test('a profile photo cannot be a URL or too large', async () => {
+  const path = `users/${alice.localId}`;
+  assert.equal(await write(path, { avatarUrl: 'https://tracker.example/pixel.jpg' }, alice.idToken, ['avatarUrl']), 403);
+  const huge = `data:image/jpeg;base64,${'A'.repeat(100001)}`;
+  assert.equal(await write(path, { avatarUrl: huge }, alice.idToken, ['avatarUrl']), 403);
+});
+
 // ── Friend requests ──
 test('nobody can send a friend request to themselves', async () => {
   assert.equal(await write(`users/${bob.localId}/friendRequests/${prefix}-self`, request(bob, bob, 'PENDING'), bob.idToken), 403);

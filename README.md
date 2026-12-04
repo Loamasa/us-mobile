@@ -89,9 +89,10 @@ Firebase project = `us-v1-ff6b3` (the only project in the app, and the `.firebas
 |---|---|
 | `npm run apk` | Build tester APK in EAS cloud → install link |
 | `node src/dev/testerInvites.js --csv testers-credentials-us-v1-ff6b3.csv --link <link> --handle <you> --skip tester19,tester20` | One-tap SMS / email / WhatsApp invite per tester → `testers-invites.html` (gitignored, holds passwords) |
+| `npx expo-updates fingerprint:generate --platform android` | Print the current runtime (`hash`). An OTA update only reaches APKs built with the same runtime |
 | `npx eas-cli@25.3.0 update --channel tester --environment preview --message "fix ..."` | Send JS-only fix to installed APKs (no reinstall) |
 
-Native change (new package, app.json plugin, permissions) → new `npm run apk`.
+Native change (new package, app.json plugin, permissions), or a runtime that no longer matches the testers' APK → new `npm run apk`.
 Full runbook: [tester distribution](docs/tester-distribution.md). Other channels (Firebase App
 Distribution, Play internal testing): [invites and distribution](docs/invites-and-distribution.md).
 

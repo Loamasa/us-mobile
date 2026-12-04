@@ -381,6 +381,7 @@ export default function BroadcastComposerModal({
                             >
                               <UserAvatar
                                 displayName={profiles[f.userId]?.displayName ?? '?'}
+                                avatarUrl={profiles[f.userId]?.avatarUrl}
                                 size="sm"
                               />
                               <View className="flex-1 ml-2.5">

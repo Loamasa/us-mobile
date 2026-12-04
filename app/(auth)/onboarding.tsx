@@ -1,21 +1,18 @@
 /**
  * 5-slide onboarding carousel (prototype: features/onboarding/Onboarding.tsx).
- * Slides: anti-ads (rose) → culture (purple) → events (orange) → map (signal) → control (mint).
+ * Slides: anti-ads (rose) → chat (purple) → signals (orange) → map (signal) → control (mint).
  * "Enter the Void" hands off to the auth flow.
  */
 import { useEffect, useRef, useState } from 'react';
 import { View, Text, Animated, Easing } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Svg, Circle, Line, Path } from 'react-native-svg';
+import { Svg, Circle, Path } from 'react-native-svg';
 import AuthLayout from '@/components/auth/AuthLayout';
 import { COLORS } from '@/config/constants';
 import {
   HeartIcon,
-  UsersIcon,
-  MusicIcon,
-  GamepadIcon,
-  CameraIcon,
-  CalendarIcon,
+  ShieldIcon,
+  ZapIcon,
   MapIcon,
   GhostIcon,
 } from '@/components/ui/icons';
@@ -138,22 +135,48 @@ function SlideConnection({ onNext }: { onNext: () => void }) {
   );
 }
 
-// ── Slide 2: Community (build local) ──
-function SlideCommunity({ onNext }: { onNext: () => void }) {
-  const spin = useSpin(60000);
+// ── Slide 2: Chat (encrypted DMs and groups) ──
+function SlideChat({ onNext }: { onNext: () => void }) {
   return (
     <AuthLayout accent="purple" dots={{ current: 1, total: TOTAL_SLIDES }} ctaLabel="Next" onCta={onNext} showCtaArrow>
-      <View className="w-72 h-72 mb-8 items-center justify-center">
-        {/* Dashed connection lines */}
-        <View className="absolute inset-0 opacity-30">
-          <Svg width="100%" height="100%">
-            <Line x1="50%" y1="50%" x2="50%" y2="10%" stroke="white" strokeWidth={2} strokeDasharray="4 4" />
-            <Line x1="50%" y1="50%" x2="85%" y2="80%" stroke="white" strokeWidth={2} strokeDasharray="4 4" />
-            <Line x1="50%" y1="50%" x2="15%" y2="80%" stroke="white" strokeWidth={2} strokeDasharray="4 4" />
-          </Svg>
+      <View className="w-72 h-64 mb-10 justify-center gap-3">
+        <View className="self-start max-w-[75%] bg-white/10 border border-white/10 px-4 py-3 rounded-2xl rounded-bl-md">
+          <Text className="text-fog text-sm">Fika at 3? ☕</Text>
+        </View>
+        <View
+          className="self-end max-w-[75%] bg-purple px-4 py-3 rounded-2xl rounded-br-md"
+          style={glow(COLORS.purple, 18)}
+        >
+          <Text className="text-white text-sm">Yes! Usual place 🙌</Text>
+        </View>
+        <View className="self-start max-w-[75%] bg-white/10 border border-white/10 px-4 py-3 rounded-2xl rounded-bl-md">
+          <Text className="text-fog text-sm">Bringing Sam too</Text>
         </View>
 
-        {/* Orbiting satellites */}
+        {/* Encryption badge */}
+        <View className="self-center mt-4 bg-white/10 px-3 py-1.5 rounded-full border border-white/20 flex-row items-center gap-1.5">
+          <ShieldIcon size={14} color="#D8B4FE" />
+          <Text className="text-white text-xs font-bold">End-to-end encrypted</Text>
+        </View>
+      </View>
+
+      <SlideText
+        title="Talk to Your"
+        accent="People."
+        accentClass="text-purple"
+        body="Chat one-on-one or in groups. Only the people in a chat can read it. Not even us."
+      />
+    </AuthLayout>
+  );
+}
+
+// ── Slide 3: Signals (tell friends what you're up to) ──
+function SlideSignals({ onNext }: { onNext: () => void }) {
+  const spin = useSpin(60000);
+  return (
+    <AuthLayout accent="orange" dots={{ current: 2, total: TOTAL_SLIDES }} ctaLabel="Next" onCta={onNext} showCtaArrow>
+      <View className="w-72 h-72 mb-8 items-center justify-center">
+        {/* Orbiting signal presets */}
         <Animated.View
           style={{
             position: 'absolute',
@@ -164,91 +187,36 @@ function SlideCommunity({ onNext }: { onNext: () => void }) {
             transform: [{ rotate: spin }],
           }}
         >
-          <View className="absolute top-0 left-1/2 -ml-6 w-12 h-12 bg-purple/20 border border-purple/50 rounded-xl items-center justify-center">
-            <MusicIcon size={20} color="#D8B4FE" />
+          <View className="absolute top-0 left-1/2 -ml-6 w-12 h-12 bg-orange/20 border border-orange/50 rounded-xl items-center justify-center">
+            <Text className="text-xl">☕</Text>
           </View>
           <View className="absolute bottom-10 right-0 w-12 h-12 bg-rose/20 border border-rose/50 rounded-xl items-center justify-center">
-            <CameraIcon size={20} color="#F9A8D4" />
+            <Text className="text-xl">🛹</Text>
           </View>
           <View className="absolute bottom-10 left-0 w-12 h-12 bg-signal/20 border border-signal/50 rounded-xl items-center justify-center">
-            <GamepadIcon size={20} color="#93C5FD" />
+            <Text className="text-xl">🎮</Text>
           </View>
         </Animated.View>
 
-        {/* Central hub */}
+        {/* Central signal */}
         <View className="items-center justify-center">
           <View
-            className="w-28 h-28 bg-purple rounded-full items-center justify-center border-4 border-white/10"
-            style={glow(COLORS.purple, 30)}
+            className="w-28 h-28 bg-orange rounded-full items-center justify-center border-4 border-white/10"
+            style={glow(COLORS.orange, 30)}
           >
-            <UsersIcon size={40} color="#FFFFFF" />
+            <ZapIcon size={40} color="#FFFFFF" />
           </View>
           <View className="absolute -bottom-6 bg-white/10 px-3 py-1 rounded-full border border-white/20">
-            <Text className="text-white text-xs font-bold">Local Cultures</Text>
+            <Text className="text-white text-xs font-bold">Fika · 1h</Text>
           </View>
         </View>
       </View>
 
       <SlideText
-        title="Find Your"
-        accent="Culture."
-        accentClass="text-purple"
-        body="Culture bridges the gap between your local community and global movements."
-      />
-    </AuthLayout>
-  );
-}
-
-// ── Slide 3: Events (local events) ──
-function SlideEvents({ onNext }: { onNext: () => void }) {
-  const GRID = 20;
-  const W = 288;
-  const H = 256;
-  return (
-    <AuthLayout accent="orange" dots={{ current: 2, total: TOTAL_SLIDES }} ctaLabel="Next" onCta={onNext} showCtaArrow>
-      <View
-        className="w-72 h-64 mb-10 rounded-2xl overflow-hidden border border-white/10 bg-black/40 items-center justify-center"
-        style={{ transform: [{ rotate: '3deg' }] }}
-      >
-        {/* Fake map grid */}
-        <View className="absolute inset-0 opacity-20">
-          <Svg width={W} height={H}>
-            {Array.from({ length: Math.ceil(W / GRID) }).map((_, i) => (
-              <Line key={`v${i}`} x1={i * GRID} y1={0} x2={i * GRID} y2={H} stroke={COLORS.orange} strokeWidth={1} />
-            ))}
-            {Array.from({ length: Math.ceil(H / GRID) }).map((_, i) => (
-              <Line key={`h${i}`} x1={0} y1={i * GRID} x2={W} y2={i * GRID} stroke={COLORS.orange} strokeWidth={1} />
-            ))}
-          </Svg>
-        </View>
-
-        {/* The "event" marker */}
-        <View
-          className="w-16 h-16 bg-orange rounded-xl items-center justify-center"
-          style={glow(COLORS.orange, 18)}
-        >
-          <CalendarIcon size={32} color="#FFFFFF" />
-        </View>
-
-        {/* Overlay card */}
-        <View className="absolute bottom-4 left-4 right-4 bg-white/10 p-3 rounded-xl border border-white/10 flex-row items-center justify-between">
-          <View>
-            <Text className="text-orange text-[10px] font-bold uppercase tracking-wider">
-              Tonight • 8 PM
-            </Text>
-            <Text className="text-white text-sm font-bold">Rooftop Gathering</Text>
-          </View>
-          <View className="bg-orange px-3 py-1 rounded-lg">
-            <Text className="text-white text-xs font-bold">RSVP</Text>
-          </View>
-        </View>
-      </View>
-
-      <SlideText
-        title="Events From"
-        accent="Your Community."
+        title="Up for"
+        accent="Something?"
         accentClass="text-orange"
-        body="Stop searching. Find events hosted by the local groups you actually care about. Tonight, tomorrow, whenever."
+        body="Set a signal like Fika or Gaming. Friends see it on the map and can join you."
       />
     </AuthLayout>
   );
@@ -376,9 +344,9 @@ export default function OnboardingScreen() {
     case 0:
       return <SlideConnection onNext={() => setStep(1)} />;
     case 1:
-      return <SlideCommunity onNext={() => setStep(2)} />;
+      return <SlideChat onNext={() => setStep(2)} />;
     case 2:
-      return <SlideEvents onNext={() => setStep(3)} />;
+      return <SlideSignals onNext={() => setStep(3)} />;
     case 3:
       return <SlideMap onNext={() => setStep(4)} />;
     default:

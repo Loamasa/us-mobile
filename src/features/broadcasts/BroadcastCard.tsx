@@ -229,6 +229,7 @@ export default function BroadcastCard({
             >
               <UserAvatar
                 displayName={profiles[id]?.displayName ?? '?'}
+                avatarUrl={profiles[id]?.avatarUrl}
                 size="sm"
                 tint="rose"
                 showStatus={hereIds.has(id)}

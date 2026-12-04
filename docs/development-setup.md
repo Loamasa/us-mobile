@@ -55,7 +55,7 @@ traffic same-origin. Does NOT test native markers, Google Maps or location permi
 - Dev client finds emulators via Metro host. Phone + PC same network; open firewall ports if needed.
 - Dev profile sets `EXPO_PUBLIC_USE_EMULATORS=true`. `false` → real backend. Public vars are not secrets.
 - Dev personas (`dev-user`, `alice`…) use fixed encryption keys so the seed can encrypt their chats. Dev builds only. Tester accounts use real keys, also on emulators.
-- `npm run android` = local compile. Needs Android SDK platforms, build tools, NDK (not on this machine — only adb).
+- `npm run android` = local compile with the project JDK 21. Gradle installs NDK 27.1 itself (2.3 GB, done on this machine 2026-12-04). On Windows the SDK's CMake 3.22.1 ships `ninja` 1.10.2, which fails on paths over 260 characters: replace `%LOCALAPPDATA%\Android\Sdk\cmake\3.22.1\bin\ninja.exe` with `ninja` 1.12.1 ([release](https://github.com/ninja-build/ninja/releases/tag/v1.12.1)). Done here; the old one is kept as `ninja-1.10.2.exe.bak`.
 - iOS: not built. Windows can't anyway.
 
 ## CI

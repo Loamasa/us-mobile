@@ -22,7 +22,7 @@ Google, Firebase, project admins: no key, no read.
 
 Server need these to work. Anyone with database access can see them:
 
-- Account: display name, handle, bio, sign-in email
+- Account: display name, handle, bio, profile photo, sign-in email
 - Who is friends with who, who is in which chat
 - When things happen: message times, that you are in *a* spot (not which)
 - Gathering expiry, visibility, member list

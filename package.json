@@ -13,7 +13,7 @@
     "verify": "npm run build:checks && node src/dev/verifyProjection.js && node src/dev/verifyGroupPins.js && node src/dev/verifyRules.js",
     "emulators": "firebase emulators:start --project demo-us-app",
     "build:checks": "tsc -p tsconfig.checks.json",
-    "test": "npm run build:checks && node --test tests/map.test.cjs tests/metro-proxy.test.cjs tests/e2ee.test.cjs tests/web-mercator.test.cjs tests/tester-invites.test.cjs tests/keystore.test.cjs",
+    "test": "npm run build:checks && node --test tests/map.test.cjs tests/metro-proxy.test.cjs tests/e2ee.test.cjs tests/web-mercator.test.cjs tests/tester-invites.test.cjs tests/keystore.test.cjs tests/error-message.test.cjs",
     "test:rules": "node --test --test-concurrency=1 tests/security.rules.test.cjs",
     "check:emulators": "firebase emulators:exec --only auth,firestore --project demo-us-app \"npm run seed && npm run verify && npm run verify:sdk && npm run test:rules\"",
     "android:cloud": "npx eas-cli@25.3.0 build --platform android --profile development",
@@ -34,6 +34,8 @@
     "expo-crypto": "~58.0.9",
     "expo-dev-client": "~58.0.22",
     "expo-font": "~58.0.10",
+    "expo-image-manipulator": "~58.0.16",
+    "expo-image-picker": "~58.0.10",
     "expo-linking": "~58.0.17",
     "expo-location": "~58.0.23",
     "expo-router": "~58.0.33",
@@ -85,5 +87,11 @@
   "private": true,
   "engines": {
     "node": "22.x"
+  },
+  "allowScripts": {
+    "@firebase/util@1.15.3": true,
+    "@sentry/cli@3.8.0": true,
+    "protobufjs@7.6.6": true,
+    "re2@1.27.0": true
   }
 }

@@ -27,7 +27,7 @@ export default function PrivacyNoticeScreen() {
       </Section>
 
       <Section title="What we store">
-        {'Your account (sign-in email for tester accounts, display name, handle, bio), your spots (the places you define — visible only to you), your messages and group chats, your friend connections and requests, and gatherings you create or join.'}
+        {'Your account (sign-in email for tester accounts, display name, handle, bio, and a profile photo if you add one), your spots (the places you define — visible only to you), your messages and group chats, your friend connections and requests, and gatherings you create or join.'}
       </Section>
 
       <Section title="Location — the important part">
@@ -35,7 +35,7 @@ export default function PrivacyNoticeScreen() {
       </Section>
 
       <Section title="Encryption">
-        {'Messages, group names, your location, your spots, signals and gathering details are end-to-end encrypted: they leave your phone encrypted and only the people they are meant for can read them. We cannot read them, and neither can Google. The key stays on your phone, so if you uninstall the app or change phone, old messages and spots cannot be recovered. We can still see what the service needs to work: your display name, handle and bio, who is friends and in which chat, and when things happen (not what was said). The encryption has not been independently audited yet.'}
+        {'Messages, group names, your location, your spots, signals and gathering details are end-to-end encrypted: they leave your phone encrypted and only the people they are meant for can read them. We cannot read them, and neither can Google. The key stays on your phone, so if you uninstall the app or change phone, old messages and spots cannot be recovered. We can still see what the service needs to work: your display name, handle, bio and profile photo, who is friends and in which chat, and when things happen (not what was said). The encryption has not been independently audited yet.'}
       </Section>
 
       <Section title="Where it lives">
