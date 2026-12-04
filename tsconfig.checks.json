@@ -20,6 +20,7 @@
     "src/features/map/mapCamera.ts",
     "src/features/e2ee/envelope.ts",
     "src/features/e2ee/trust.ts",
+    "src/features/e2ee/keystore.ts",
     "src/dev/webMercator.ts"
   ]
 }
