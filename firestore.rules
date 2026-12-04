@@ -206,6 +206,43 @@ service cloud.firestore {
       }
     }
 
+    match /events/{eventId} {
+      function canSee(event) {
+        return request.auth != null && (event.visible == true
+          || event.creatorId == request.auth.uid || request.auth.uid in event.invitedIds);
+      }
+
+      allow read: if canSee(resource.data);
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['creatorId', 'title', 'details', 'startsAt', 'admission', 'visible', 'invitedIds'])
+        && request.resource.data.creatorId == request.auth.uid
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 80
+        && request.resource.data.details is string && request.resource.data.details.size() <= 600
+        && request.resource.data.startsAt is timestamp && request.resource.data.startsAt > request.time
+        && request.resource.data.admission in ['OPEN', 'PRIVATE']
+        && request.resource.data.visible is bool
+        && request.resource.data.invitedIds is list
+        && (request.resource.data.visible
+          ? request.resource.data.invitedIds.size() == 0
+          : request.resource.data.invitedIds.size() > 0 && request.resource.data.invitedIds.size() <= 20);
+
+      match /attendance/{userId} {
+        function event() {
+          return get(/databases/$(database)/documents/events/$(eventId)).data;
+        }
+
+        allow get: if canSee(event()) && (request.auth.uid == userId || request.auth.uid == event().creatorId);
+        allow list: if request.auth != null && request.auth.uid == event().creatorId;
+        allow create: if canSee(event()) && request.auth.uid == userId && userId != event().creatorId
+          && request.resource.data.keys().hasOnly(['status'])
+          && request.resource.data.status == (event().admission == 'OPEN' ? 'JOINED' : 'PENDING');
+        allow update: if request.auth != null && request.auth.uid == event().creatorId
+          && resource.data.status == 'PENDING' && request.resource.data.status in ['JOINED', 'DECLINED']
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']);
+      }
+    }
+
     // Gatherings (collection name: broadcasts). MEMBERS visibility = only
     // members and invitees can see the pin/roster. FRIENDS visibility (solo
     // gathering) = additionally readable by the creator's friends, so they

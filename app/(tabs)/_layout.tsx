@@ -107,7 +107,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="communities"
         options={{
-          title: 'Communities',
+          title: 'Events',
           tabBarIcon: ({ focused }) => <TabIcon name="communities" focused={focused} />,
         }}
       />

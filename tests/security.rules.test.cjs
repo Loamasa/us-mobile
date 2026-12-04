@@ -13,6 +13,7 @@ const accounts = [];
 let alice, bob, carol, dana;
 const value = (x) => {
   if (x === null) return { nullValue: null };
+  if (x instanceof Date) return { timestampValue: x.toISOString() };
   if (Array.isArray(x)) return { arrayValue: { values: x.map(value) } };
   if (x instanceof Uint8Array) return { bytesValue: Buffer.from(x).toString('base64') };
   if (typeof x === 'boolean') return { booleanValue: x };
@@ -284,4 +285,85 @@ test('a gathering invitee can decline', async () => {
 test('a gathering member can link the spawned chat', async () => {
   const path = await gathering('chat');
   assert.equal(await write(path, { chatId: `${prefix}-chat` }, alice.idToken, ['chatId']), 200);
+});
+
+function eventFilter(fieldPath, op, filterValue) {
+  return { fieldFilter: { field: { fieldPath }, op, value: value(filterValue) } };
+}
+
+async function discoverEvents(user, filter) {
+  const response = await fetch(`${docs}:runQuery`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${user.idToken}` },
+    body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'events' }], where: filter } }),
+  });
+  const result = await response.json();
+  return { status: response.status, documents: response.ok ? result.flatMap((entry) => entry.document?.name ?? []) : [] };
+}
+
+test('events keep visibility independent of admission across reads, lists, and requests', async () => {
+  const records = [];
+  for (const visible of [true, false]) {
+    for (const admission of ['OPEN', 'PRIVATE']) {
+      const path = `events/${prefix}-${visible}-${admission}`;
+      const event = {
+        creatorId: alice.localId, title: 'Weekend coffee', details: 'Bring a book',
+        startsAt: new Date(Date.now() + 86_400_000), visible, admission,
+        invitedIds: visible ? [] : [bob.localId, dana.localId],
+      };
+      assert.equal(await write(path, event, alice.idToken), 200);
+      assert.equal(await read(path, alice.idToken), 200);
+      assert.equal(await read(path, bob.idToken), 200);
+      assert.equal(await read(path, carol.idToken), visible ? 200 : 403);
+      assert.equal(await read(path), 403);
+      assert.equal(await write(path, { visible: !visible }, carol.idToken, ['visible']), 403);
+
+      const attendance = `${path}/attendance/${bob.localId}`;
+      const otherAttendance = `${path}/attendance/${carol.localId}`;
+      const status = admission === 'OPEN' ? 'JOINED' : 'PENDING';
+      assert.equal(await write(attendance, { status }, carol.idToken), 403, 'cannot impersonate an invitee');
+      if (!visible) assert.equal(await write(otherAttendance, { status }, carol.idToken), 403);
+      if (admission === 'PRIVATE') {
+        assert.equal(await write(attendance, { status: 'JOINED' }, bob.idToken), 403, 'cannot self-approve the initial request');
+      }
+      assert.equal(await write(attendance, { status }, bob.idToken), 200);
+      assert.equal(await read(attendance, bob.idToken), 200);
+      assert.equal(await read(attendance, carol.idToken), 403, 'attendance is private to the applicant and organizer');
+      if (admission === 'PRIVATE') {
+        assert.equal(await write(attendance, { status: 'JOINED' }, bob.idToken, ['status']), 403, 'cannot self-approve an existing request');
+        assert.equal(await write(attendance, { status: 'JOINED' }, carol.idToken, ['status']), 403);
+        assert.equal(await write(attendance, { status: 'JOINED' }, alice.idToken, ['status']), 200);
+        const declined = `${path}/attendance/${dana.localId}`;
+        assert.equal(await write(declined, { status: 'PENDING' }, dana.idToken), 200);
+        assert.equal(await write(declined, { status: 'DECLINED' }, alice.idToken, ['status']), 200);
+      }
+      records.push({ path, visible });
+    }
+  }
+
+  for (const user of [alice, bob, carol]) {
+    const filter = { compositeFilter: { op: 'OR', filters: [
+      eventFilter('visible', 'EQUAL', true),
+      eventFilter('creatorId', 'EQUAL', user.localId),
+      eventFilter('invitedIds', 'ARRAY_CONTAINS', user.localId),
+    ] } };
+    const result = await discoverEvents(user, filter);
+    assert.equal(result.status, 200);
+    for (const event of records) {
+      assert.equal(result.documents.includes(docName(event.path)), event.visible || user !== carol);
+    }
+  }
+  assert.equal((await discoverEvents(carol)).status, 403, 'unscoped list is denied');
+});
+
+test('event creation rejects a spoofed organizer, invalid admission, and an empty invite list', async () => {
+  const path = `events/${prefix}-invalid`;
+  const event = {
+    creatorId: alice.localId, title: 'Coffee', details: '', startsAt: new Date(Date.now() + 86_400_000),
+    visible: false, admission: 'OPEN', invitedIds: [bob.localId],
+  };
+  assert.equal(await write(path, event, bob.idToken), 403);
+  assert.equal(await write(path, { ...event, admission: 'AUTO' }, alice.idToken), 403);
+  assert.equal(await write(path, { ...event, invitedIds: [] }, alice.idToken), 403);
+  assert.equal(await write(path, { ...event, startsAt: new Date(0) }, alice.idToken), 403);
 });

@@ -48,3 +48,14 @@ Format:
 - Why: the owner wants to know who joins. New testers get tester accounts until invite sign-up (own username, approval, one-use invite links) exists.
 - Rejected: deleting the guest code (it may come back); keeping guests open until invites ship.
 - Replaces: the 2026-11-27 choice to offer guests on the sign-in screen. Sign-up stays open in Firebase, because existing guests need it.
+
+## 2026-12-04 — Keep the OpenStreetMap shim for beta
+
+- Use the existing OpenStreetMap shim on Android and web. Keep one map configuration on the main development line.
+- The tester APK already uses this shim. MapLibre is available in Git history if needed again. Plan Google Maps for the release candidate after key and billing setup.
+
+## 2026-12-04 — Scheduled events have separate visibility and admission
+
+- Put scheduled events in the Events tab. Firestore rules allow any signed-in user to read visible events. Invisible events are readable by the organizer and invitees.
+- Keep attendance per account. Open events accept joins immediately. Private events require the organizer to answer each request.
+- Keep encrypted map gatherings intact. Their recipients are set at creation, which does not fit an event that admits new people later.
