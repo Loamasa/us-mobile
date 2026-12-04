@@ -49,7 +49,7 @@ Fastest: one ready message per tester (link + their own Account ID and password)
 SMS / Email / WhatsApp / Copy buttons. Nothing is sent for you:
 
 ```bash
-node src/dev/testerInvites.js --link <APK link> --handle <your handle> --skip tester19,tester20
+node src/dev/testerInvites.js --csv testers-credentials-us-v1-ff6b3.csv --link <APK link> --handle <your handle> --skip tester19,tester20
 ```
 
 Writes `testers-invites.html` (gitignored — holds passwords; delete when done). `--print` = plain

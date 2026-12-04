@@ -88,7 +88,7 @@ Firebase project = `us-v1-ff6b3` (the only project in the app, and the `.firebas
 | Command | Does |
 |---|---|
 | `npm run apk` | Build tester APK in EAS cloud → install link |
-| `node src/dev/testerInvites.js --link <link> --handle <you> --skip tester19,tester20` | One-tap SMS / email / WhatsApp invite per tester → `testers-invites.html` (gitignored, holds passwords) |
+| `node src/dev/testerInvites.js --csv testers-credentials-us-v1-ff6b3.csv --link <link> --handle <you> --skip tester19,tester20` | One-tap SMS / email / WhatsApp invite per tester → `testers-invites.html` (gitignored, holds passwords) |
 | `npx eas-cli@25.3.0 update --channel tester --environment preview --message "fix ..."` | Send JS-only fix to installed APKs (no reinstall) |
 
 Native change (new package, app.json plugin, permissions) → new `npm run apk`.
