@@ -4,11 +4,13 @@
 > History: [docs/CHANGELOG.md](docs/CHANGELOG.md). Gotchas: [.context/memory.md](.context/memory.md).
 
 ## Last Updated
+
+2026-12-04 — Verified the Events and profile-photo merge on `fel/phase1` (`9643e4b`). Typecheck, 70 unit tests and 33 rules tests passed from a clean snapshot. Deployed Firestore rules to `us-v1-ff6b3` and read back ruleset `c3ecc883` to confirm it matches the tested file.
 2026-12-04 â€” Verified the tester APK download and reran typecheck, 65 unit tests and 28 rules tests from the release snapshot. Deployed and read back the tested rules on `us-v1-ff6b3` (ruleset `5145f9a8`). Verified the required indexes and field overrides were already present. The production browser smoke test passed handle-based friend requests, encrypted DMs both ways, encrypted group messages and leave, unfriend and session reload. Removed the disposable test users and records. The signed Android APK signed in to production and restored the same tester account after a force-close on the emulator. Phone testing and the one-week Friends Chat pilot are still open.
 2026-12-04 â€” Finished the four guest recovery review fixes. Verified interrupted setup, offline commit recovery and stale auth results with local tests. Android emulator smoke passed for the own-location dot, Share Handle, chat and session restoration, with a second account in the web app.
 2026-12-04 â€” [Tester APK `2e88bce6`](https://expo.dev/accounts/fsopelsa/projects/us-mobile/builds/2e88bce6-5daa-48d4-ad17-99146f14a226) built from `4cf052b` plus the guest recovery changes. Verified Android runtime `5d897eaba15404d9456472ececa4d6fd4dcb2380` and the same signing certificate as the previous tester APK.
 2026-12-03 â€” Guest recovery, the own-location dot, Share Handle, the hidden guest button, and the fingerprint config are committed through `d4d321e` ([changelog](docs/CHANGELOG.md)).
-2026-12-04 â€” Added a scheduled Events tab with independent visibility and admission settings. The existing tester APK needs an app update and the event rules must be deployed before testing this flow against production.
+2026-12-04 — Added a scheduled Events tab with independent visibility and admission settings. The new rules are live. Testing this flow on Android requires a tester APK built from the merged branch.
 2026-12-04 â€” Merged the tester line into "main". Android and web continue to use the OpenStreetMap shim. The MapLibre implementation is available in Git history.
 2026-12-03 â€” Guest sign-in fix (`efc8dfc`), own location dot on the Android map, and a Share-your-handle button in Add Friend added to `fel/phase1`, uncommitted ([changelog](docs/CHANGELOG.md)).
 2026-12-02 â€” `main` merged into `fel/phase1`: every branch's work is now in this line. Kept the OSM map shim and Expo `fsopelsa`; `main`'s MapLibre swap (PR #6) was left out on purpose ([changelog](docs/CHANGELOG.md)).
@@ -16,7 +18,7 @@
 2026-11-30 â€” Open items re-checked against the code and backend; done items moved out.
 
 ## Now
-**Milestone 1 â€” Friends chat.** Tester APK `c15413c4` (guest sign-in, OSM map) is out with one friend since 2026-11-28. Next: collect their feedback, smoke-test on your own phone, then invite more friends.
+**Milestone 1 — Friends chat.** One friend has had tester APK `c15413c4` since 2026-11-28. First smoke-test the new APK on a phone, then ask for their feedback and invite more friends.
 
 ## Stack
 Expo SDK 58 Â· React Native 0.88 Â· React 19.3 Â· TypeScript 6 Â· Maps 1.29.11 Â·
@@ -33,8 +35,8 @@ NativeWind 4.2.7 + Tailwind 3 Â· Firebase JS SDK 12. Android only.
 - Old Firebase test projects `us-felix-test-20261030` + `test-fsop` no longer show in `firebase projects:list` (checked 2026-11-30).
 
 ## Open â€” needs you
-1. **Use tester APK `2e88bce6` for the phone smoke test in step 2.** The current Firestore rules are deployed. APK `c15413c4` uses the previous runtime, so it cannot receive updates generated from the current fingerprint. See [README commands](README.md#commands). The new rules require a profile to own its handle and restrict new chats to friends.
-2. **Testing round** (PLAN M1 steps 6â€“7): one friend has had the APK since 2026-11-28. Ask how it went. Smoke-test on your own phone with `tester19`/`tester20` (so far only emulators). Then invite more: `node src/dev/testerInvites.js --link <direct .apk link> --handle <you> --skip tester19,tester20`. Other ways: [docs/invites-and-distribution.md](docs/invites-and-distribution.md).
+1. **Use the [merged-branch tester build](https://expo.dev/accounts/fsopelsa/projects/us-mobile/builds/23761bc2-715c-4c07-aaf3-95c610491cab) for the phone smoke test.** It includes Events and profile photos. Install over the previous APK to preserve on-device keys.
+2. **Testing round** (PLAN M1 steps 6–7). Smoke-test on a phone with `tester19` or `tester20`. Then ask the November 28 recipient for feedback and invite more testers with the EAS internal link. The tester CSV holds app sign-in accounts. Use a separate contact for each recipient. See the [tester invite guide](docs/tester-distribution.md#message-for-testers).
 3. Review `docs/privacy-notice.md` + confirm who is named as responsible and `SUPPORT_EMAIL` (now `pal.schakonat@gmail.com` in `src/config/constants.ts`).
 4. Later: Sentry project â†’ `EXPO_PUBLIC_SENTRY_DSN` as EAS env var (no EAS env vars set yet). Paid plan â†’ server-side expiry (TTL) on `locations.expireAt`, `broadcasts.expiresAt`. Before any switch to Google Maps, follow [docs/maps-key-hardening.md](docs/maps-key-hardening.md).
 
