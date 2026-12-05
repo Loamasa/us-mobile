@@ -9,8 +9,10 @@ import { auth } from '@/config/firebase';
 import { onUserProfile } from '@/lib/firestore';
 import {
   answerEventRequest, createEvent, joinEvent, onAttendance, onEventRequests, onEvents,
-  type Admission, type Attendance, type Event,
+  type Admission, type Attendance, type Event, type EventLocation,
 } from '@/features/events/events';
+import EventLocationPicker from '@/features/events/EventLocationPicker';
+import searchPlace from '@/features/spots/searchPlace';
 
 const inputStyle = 'rounded-xl border border-glass-border bg-glass px-3 py-3 text-fog';
 
@@ -77,8 +79,26 @@ function EventComposer({ userId, onClose }: { userId: string; onClose: () => voi
   const [admission, setAdmission] = useState<Admission>('OPEN');
   const [visible, setVisible] = useState(true);
   const [inviteHandles, setInviteHandles] = useState('');
+  const [address, setAddress] = useState('');
+  const [location, setLocation] = useState<EventLocation>();
+  const [searching, setSearching] = useState(false);
+  const [picking, setPicking] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+
+  async function findAddress() {
+    setSearching(true);
+    setError('');
+    try {
+      const place = await searchPlace(address);
+      if (place) setLocation({ latitude: place.lat, longitude: place.lng });
+      else setError('No match for that address. Try another, or pick the spot on the map.');
+    } catch {
+      setError('Could not search for that address. Check your connection, or pick the spot on the map.');
+    } finally {
+      setSearching(false);
+    }
+  }
 
   async function submit() {
     const startsAt = parseEventTime(time);
@@ -90,7 +110,7 @@ function EventComposer({ userId, onClose }: { userId: string; onClose: () => voi
     setSaving(true);
     setError('');
     try {
-      await createEvent(userId, { title: title.trim(), details: details.trim(), startsAt, admission, visible }, inviteHandles);
+      await createEvent(userId, { title: title.trim(), details: details.trim(), startsAt, admission, visible, location }, inviteHandles);
       onClose();
     } catch (problem) {
       setError(problem instanceof Error && problem.name === 'Error'
@@ -129,6 +149,23 @@ function EventComposer({ userId, onClose }: { userId: string; onClose: () => voi
           <TextInput accessibilityLabel="Start time" value={time} onChangeText={setTime}
             placeholder="YYYY-MM-DD HH:MM" placeholderTextColor="#9CA3AF"
             autoCorrect={false} maxLength={16} className={inputStyle} />
+          <Text className="font-semibold text-fog">Location (optional)</Text>
+          <TextInput accessibilityLabel="Address" value={address} onChangeText={setAddress}
+            placeholder="Address or place" placeholderTextColor="#9CA3AF" maxLength={200}
+            returnKeyType="search" onSubmitEditing={findAddress} className={inputStyle} />
+          <View className="flex-row gap-2">
+            <EventButton label={searching ? 'Searching…' : 'Find address'} secondary
+              disabled={searching || !address.trim()} onPress={findAddress} />
+            <EventButton label="Pick on map" secondary onPress={() => setPicking(true)} />
+          </View>
+          {location && (
+            <View className="flex-row items-center justify-between gap-2">
+              <Text className="text-sm text-fog/75">
+                Pin set at {location.latitude.toFixed(4)}, {location.longitude.toFixed(4)}
+              </Text>
+              <EventButton label="Remove" secondary onPress={() => setLocation(undefined)} />
+            </View>
+          )}
           <Text className="font-semibold text-fog">Who can join</Text>
           <View className="flex-row gap-2">
             <Option label="Open" selected={admission === 'OPEN'} onPress={() => setAdmission('OPEN')} />
@@ -154,6 +191,13 @@ function EventComposer({ userId, onClose }: { userId: string; onClose: () => voi
           <EventButton label={saving ? 'Creating…' : 'Create event'} disabled={saving} onPress={submit} />
         </ScrollView>
       </KeyboardAvoidingView>
+      {picking && (
+        <EventLocationPicker
+          initial={location}
+          onCancel={() => setPicking(false)}
+          onConfirm={(picked) => { setLocation(picked); setPicking(false); }}
+        />
+      )}
     </Modal>
   );
 }

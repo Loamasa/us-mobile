@@ -17,7 +17,7 @@ const value = (x) => {
   if (Array.isArray(x)) return { arrayValue: { values: x.map(value) } };
   if (x instanceof Uint8Array) return { bytesValue: Buffer.from(x).toString('base64') };
   if (typeof x === 'boolean') return { booleanValue: x };
-  if (typeof x === 'number') return { integerValue: String(x) };
+  if (typeof x === 'number') return Number.isInteger(x) ? { integerValue: String(x) } : { doubleValue: x };
   if (typeof x === 'object') return { mapValue: { fields: fields(x) } };
   return { stringValue: x };
 };
@@ -366,4 +366,24 @@ test('event creation rejects a spoofed organizer, invalid admission, and an empt
   assert.equal(await write(path, { ...event, admission: 'AUTO' }, alice.idToken), 403);
   assert.equal(await write(path, { ...event, invitedIds: [] }, alice.idToken), 403);
   assert.equal(await write(path, { ...event, startsAt: new Date(0) }, alice.idToken), 403);
+});
+
+test('an event may carry a valid map location and nothing else', async () => {
+  const path = `events/${prefix}-located`;
+  const event = {
+    creatorId: alice.localId, title: 'Picnic', details: '', startsAt: new Date(Date.now() + 86_400_000),
+    visible: true, admission: 'OPEN', invitedIds: [],
+  };
+  assert.equal(await write(path, { ...event, location: { latitude: 55.6, longitude: 13 } }, alice.idToken), 200);
+  const bad = [
+    { latitude: 91, longitude: 13 },
+    { latitude: 55.6, longitude: -181 },
+    { latitude: '55.6', longitude: 13 },
+    { latitude: 55.6 },
+    { latitude: 55.6, longitude: 13, label: 'x' },
+  ];
+  for (const location of bad) {
+    assert.equal(await write(`${path}-bad`, { ...event, location }, alice.idToken), 403, JSON.stringify(location));
+  }
+  assert.equal(await write(`${path}-bad`, { ...event, location: 'Malmö' }, alice.idToken), 403);
 });

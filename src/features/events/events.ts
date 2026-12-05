@@ -7,12 +7,19 @@ import { db } from '@/config/firebase';
 export type Admission = 'OPEN' | 'PRIVATE';
 export type Attendance = 'JOINED' | 'PENDING' | 'DECLINED';
 
+export interface EventLocation {
+  latitude: number;
+  longitude: number;
+}
+
 export interface EventDraft {
   title: string;
   details: string;
   startsAt: Date;
   admission: Admission;
   visible: boolean;
+  /** Optional. An event with a location shows as a pin on the map. */
+  location?: EventLocation;
 }
 
 export interface Event extends Omit<EventDraft, 'startsAt'> {
@@ -38,8 +45,11 @@ export async function createEvent(creatorId: string, draft: EventDraft, inviteHa
     if (userId === creatorId) throw new Error('Remove your own handle from the invite list.');
     return userId;
   }));
+  const { location, ...rest } = draft;
   await addDoc(collection(db, 'events'), {
-    ...draft,
+    ...rest,
+    // Firestore rejects `undefined`, so the key is only written when set.
+    ...(location && { location: { latitude: location.latitude, longitude: location.longitude } }),
     creatorId,
     invitedIds: [...new Set(invitedIds)],
     startsAt: Timestamp.fromDate(draft.startsAt),

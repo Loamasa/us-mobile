@@ -26,7 +26,7 @@ Server need these to work. Anyone with database access can see them:
 - Who is friends with who, who is in which chat
 - When things happen: message times, that you are in *a* spot (not which)
 - Gathering expiry, visibility, member list
-- Scheduled event titles, details, start times, invitations, and attendance. Firestore rules restrict invisible events to the organizer and invitees.
+- Scheduled event titles, details, start times, optional map locations, invitations, and attendance. Firestore rules restrict invisible events to the organizer and invitees.
 - Rough message size (padded to 256-byte steps)
 
 ## How it work

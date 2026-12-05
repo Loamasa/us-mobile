@@ -39,6 +39,10 @@ import SignalModal from '@/features/signals/SignalModal';
 import { useBroadcasts } from '@/features/broadcasts/useBroadcasts';
 import BroadcastMarker from '@/features/broadcasts/BroadcastMarker';
 import BroadcastCard from '@/features/broadcasts/BroadcastCard';
+import { onEvents, type Event } from '@/features/events/events';
+import eventPins from '@/features/events/eventPins';
+import EventMarker from '@/features/events/EventMarker';
+import EventMapCard from '@/features/events/EventMapCard';
 import BroadcastComposerModal, {
   expiryFromDuration,
   type BroadcastDraft,
@@ -66,6 +70,8 @@ export default function MapScreen() {
   const [selectedClusterId, setSelectedClusterId] = useState<string | null>(null);
   const [selectedFriendId, setSelectedFriendId] = useState<string | null>(null);
   const [selectedBroadcastId, setSelectedBroadcastId] = useState<string | null>(null);
+  const [events, setEvents] = useState<Event[]>([]);
+  const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
   // Menu-first flow: the composer opens FIRST; "Place on map" stashes the
   // finished draft here and the next map tap creates the broadcast there.
   // broadcastCoord is only pre-set by the long-press shortcut.
@@ -164,6 +170,10 @@ export default function MapScreen() {
       ? 'INVITE'
       : 'PEEK';
 
+  // currentTime (minute tick) drops events that ended.
+  const pinnedEvents = useMemo(() => eventPins(events, currentTime.getTime()), [events, currentTime]);
+  const selectedEvent = pinnedEvents.find((e) => e.id === selectedEventId) ?? null;
+
   const ghostMode = profile ? !profile.settings.globalLocationSharing : false;
   const activeSignal = (() => {
     const signal = profile?.currentSignal;
@@ -207,6 +217,11 @@ export default function MapScreen() {
   useEffect(() => {
     if (selectedBroadcastId && !selectedBroadcast) setSelectedBroadcastId(null);
   }, [selectedBroadcastId, selectedBroadcast]);
+
+  // Clear selected event if it ends or becomes unreadable.
+  useEffect(() => {
+    if (selectedEventId && !selectedEvent) setSelectedEventId(null);
+  }, [selectedEventId, selectedEvent]);
 
   // Get user location for local display
   useEffect(() => {
@@ -257,6 +272,13 @@ export default function MapScreen() {
     setSpots([]);
     if (!userId) return;
     return onUserSpots(userId, setSpots);
+  }, [userId]);
+
+  // Events I can read; the ones with a location become pins.
+  useEffect(() => {
+    setEvents([]);
+    if (!userId) return;
+    return onEvents(userId, setEvents, () => console.warn('[map] could not load events'));
   }, [userId]);
 
   // Subscribe to my chats — used to tag clusters with a named group chat.
@@ -497,6 +519,7 @@ export default function MapScreen() {
           setSelectedClusterId(null);
           setSelectedFriendId(null);
           setSelectedBroadcastId(null);
+          setSelectedEventId(null);
         }}
         onLongPress={(e: { nativeEvent: { coordinate: { latitude: number; longitude: number } } }) => {
           // Long-press shortcut: pick the location FIRST, then the menu opens
@@ -506,6 +529,7 @@ export default function MapScreen() {
           setSelectedClusterId(null);
           setSelectedFriendId(null);
           setSelectedBroadcastId(null);
+          setSelectedEventId(null);
           setBroadcastCoord({ lat: latitude, lng: longitude });
           setComposerVisible(true);
         }}
@@ -553,6 +577,7 @@ export default function MapScreen() {
               onPress={(e) => {
                 setSelectedFriendId(null);
                 setSelectedBroadcastId(null);
+                setSelectedEventId(null);
                 setSelectedClusterId(e.id);
               }}
             />
@@ -563,6 +588,7 @@ export default function MapScreen() {
               onPress={(e) => {
                 setSelectedClusterId(null);
                 setSelectedBroadcastId(null);
+                setSelectedEventId(null);
                 setSelectedFriendId(e.id);
               }}
             />
@@ -578,6 +604,7 @@ export default function MapScreen() {
             onPress={(pressed) => {
               setSelectedClusterId(null);
               setSelectedFriendId(null);
+              setSelectedEventId(null);
               setSelectedBroadcastId(pressed.id);
             }}
           />
@@ -590,7 +617,22 @@ export default function MapScreen() {
             onPress={(pressed) => {
               setSelectedClusterId(null);
               setSelectedFriendId(null);
+              setSelectedEventId(null);
               setSelectedBroadcastId(pressed.id);
+            }}
+          />
+        ))}
+
+        {/* Event pins — only events with a location */}
+        {pinnedEvents.map((event) => (
+          <EventMarker
+            key={event.id}
+            event={event}
+            onPress={(pressed) => {
+              setSelectedClusterId(null);
+              setSelectedFriendId(null);
+              setSelectedBroadcastId(null);
+              setSelectedEventId(pressed.id);
             }}
           />
         ))}
@@ -882,7 +924,7 @@ export default function MapScreen() {
 
       {/* ── My location button (hidden while a card is open; both sit above the
             floating glass tab bar at bottom: 96) ── */}
-      {!selectedCluster && !selectedFriend && !selectedBroadcast && (
+      {!selectedCluster && !selectedFriend && !selectedBroadcast && !selectedEvent && (
       <TouchableOpacity
         style={{
           position: 'absolute',
@@ -952,6 +994,18 @@ export default function MapScreen() {
           onAccept={handleAcceptBroadcast}
           onDecline={handleDeclineBroadcast}
           onEnd={handleEndBroadcast}
+        />
+      )}
+
+      {/* ── Event Card ── */}
+      {selectedEvent && (
+        <EventMapCard
+          event={selectedEvent}
+          onClose={() => setSelectedEventId(null)}
+          onOpenEvents={() => {
+            setSelectedEventId(null);
+            router.push('/communities');
+          }}
         />
       )}
 

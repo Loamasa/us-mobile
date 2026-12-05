@@ -212,9 +212,18 @@ service cloud.firestore {
           || event.creatorId == request.auth.uid || request.auth.uid in event.invitedIds);
       }
 
+      // Optional map pin. Absent is fine; present must be a plain lat/lng pair.
+      function validLocation(data) {
+        return !('location' in data) || (data.location is map
+          && data.location.keys().hasOnly(['latitude', 'longitude'])
+          && data.location.latitude is number && data.location.latitude >= -90 && data.location.latitude <= 90
+          && data.location.longitude is number && data.location.longitude >= -180 && data.location.longitude <= 180);
+      }
+
       allow read: if canSee(resource.data);
       allow create: if request.auth != null
-        && request.resource.data.keys().hasOnly(['creatorId', 'title', 'details', 'startsAt', 'admission', 'visible', 'invitedIds'])
+        && request.resource.data.keys().hasOnly(['creatorId', 'title', 'details', 'startsAt', 'admission', 'visible', 'invitedIds', 'location'])
+        && validLocation(request.resource.data)
         && request.resource.data.creatorId == request.auth.uid
         && request.resource.data.title is string
         && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 80

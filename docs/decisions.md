@@ -59,3 +59,10 @@ Format:
 - Put scheduled events in the Events tab. Firestore rules allow any signed-in user to read visible events. Invisible events are readable by the organizer and invitees.
 - Keep attendance per account. Open events accept joins immediately. Private events require the organizer to answer each request.
 - Keep encrypted map gatherings intact. Their recipients are set at creation, which does not fit an event that admits new people later.
+
+## 2026-12-05 — Events get an optional map location
+
+- An event may carry a `location` (`latitude`, `longitude`). The host sets it in the Create event form, either by searching an address (`searchPlace`) or by tapping a map picker. Events without a location stay list-only.
+- The Map tab shows a pin for each readable event that has a location, from its start until 3 hours after. Pins follow the event's existing visibility rules, so invisible events show only to the host and invitees.
+- Location is stored as plain coordinates, like the rest of the event. Rules validate the range and refuse extra keys.
+- Rejected: reusing encrypted map gatherings (recipients are fixed at creation, see the 2026-12-04 entry). Rejected: pick-on-map via the Map tab, which would need draft state to survive a tab switch. The picker is a map inside a modal instead.
