@@ -5,7 +5,7 @@
 
 ## Last Updated
 
-2026-12-05 — Events can have an optional location. The host searches an address or picks a point on a map in Create event. Located events show as pins on the Map tab from their start until 3 hours later. Typecheck, 71 unit tests and 34 rules tests pass. Not yet run on a device or in the browser. The updated Firestore rules are not deployed, so creating a located event against production fails until they are. See [decisions](docs/decisions.md).
+2026-12-05 — Events can have an optional location. The host searches an address or picks a point on a map in Create event. Located events show as pins on the Map tab from their start until 3 hours later. Typecheck, 71 unit tests and 34 rules tests pass. Not yet run on a device or in the browser. The updated Firestore rules were deployed to `us-v1-ff6b3` on 2026-12-05 (Firebase CLI reported success; ruleset not read back). See [decisions](docs/decisions.md).
 2026-12-05 — [Tester APK `4c813c34`](https://expo.dev/accounts/fsopelsa/projects/us-mobile/builds/4c813c34-c391-4d48-93d1-edc87d0af46d) built from `c4079ab` with runtime `6421ce371c20d201dc9e5fd2aa29d0bf72fc256c`, which matches the current fingerprint. The previous build `23761bc2` has runtime `fe91143e…`, so OTA updates reach only the new build. Not yet installed or tested.
 2026-12-05 — [Tester APK `23761bc2`](https://expo.dev/accounts/fsopelsa/projects/us-mobile/builds/23761bc2-715c-4c07-aaf3-95c610491cab) built from `9643e4b`. Verified the signature and installed the APK on an Android emulator. `tester19` signed in, opened Events, and stayed signed in after a force-stop. Camera upload, library replacement, and photo removal all reached production. Physical-phone smoke testing, feedback, and invites are pending.
 
