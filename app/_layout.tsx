@@ -5,6 +5,7 @@ import { View, ActivityIndicator, Text } from 'react-native';
 import { onAuthStateChanged, signInWithEmailAndPassword, type User } from 'firebase/auth';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import * as Sentry from '@sentry/react-native';
+import { Observe, ObserveRoot, useObserve } from 'expo-observe';
 import { auth, db, getAuthEmulatorUrl } from '@/config/firebase';
 import { publishPublicKey } from '@/lib/firestore';
 import ErrorBoundary from '@/components/ErrorBoundary';
@@ -164,6 +165,12 @@ async function ensureDevUser() {
 
 function RootLayout() {
   const [ready, setReady] = useState(false);
+  const { markInteractive } = useObserve();
+
+  // Startup work (dev sign-in) is done: tell Observe the app is usable.
+  useEffect(() => {
+    if (ready) markInteractive();
+  }, [ready, markInteractive]);
 
   // Friends can only encrypt to you once your key is published.
   useEffect(() => {
@@ -215,6 +222,12 @@ function RootLayout() {
   );
 }
 
+// Expo Observe measures startup (time to first render and interactive).
+// Debug builds send metrics too, to test the integration. Dev timings differ from
+// production, so filter dev sessions out of the dashboard.
+Observe.configure({ dispatchInDebug: true });
+const ObservedLayout = ObserveRoot.wrap(RootLayout);
+
 // Sentry.wrap adds touch-event breadcrumbs + native-crash context; skip the
 // wrapper entirely in DSN-less builds (it warns when uninitialized).
-export default SENTRY_DSN ? Sentry.wrap(RootLayout) : RootLayout;
+export default SENTRY_DSN ? Sentry.wrap(ObservedLayout) : ObservedLayout;
