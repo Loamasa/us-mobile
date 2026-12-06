@@ -39,7 +39,7 @@ export default function PrivacyNoticeScreen() {
       </Section>
 
       <Section title="Where it lives">
-        {'Data is stored in Google Firebase (Google Cloud). Google acts as our processor and may process data in the US under the EU–US Data Privacy Framework and Standard Contractual Clauses. If the app crashes, tester builds send a technical crash report (error and device details — never your location or messages) to Sentry, our error-monitoring processor. We run no ads, no tracking, no analytics profiles, and we never sell data.'}
+        {'Data is stored in Google Firebase (Google Cloud). Google acts as our processor and may process data in the US under the EU–US Data Privacy Framework and Standard Contractual Clauses. If the app crashes, tester builds send a technical crash report (error and device details — never your location or messages) to Sentry, our error-monitoring processor. The map loads its picture tiles from OpenStreetMap, so its servers see your IP address and which part of the map you are viewing, but not who you are. Searching for an address on Android uses your phone’s own geocoder, which sends the address text to Google. We run no ads, no tracking, no analytics profiles, and we never sell data.'}
       </Section>
 
       <Section title="Your rights">

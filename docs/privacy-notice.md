@@ -54,6 +54,11 @@ If the app crashes, tester builds send a technical crash report (error and
 device details — never your location or messages) to **Sentry**, our
 error-monitoring processor.
 
+The map loads its picture tiles from **OpenStreetMap**, so its servers see your
+IP address and which part of the map you are viewing, but not who you are.
+Searching for an address on Android uses your phone's own geocoder, which sends
+the address text to **Google**.
+
 We run **no ads, no tracking, no analytics profiles**, and we never sell
 data.
 
