@@ -1,8 +1,9 @@
 import {
-  addDoc, collection, doc, getDoc, onSnapshot, or, query, setDoc, Timestamp,
-  updateDoc, where, type Unsubscribe,
+  addDoc, and, collection, deleteDoc, doc, getDoc, limit, onSnapshot, or, orderBy, query, setDoc,
+  Timestamp, updateDoc, where, type Unsubscribe,
 } from 'firebase/firestore';
 import { db } from '@/config/firebase';
+import { EVENT_PIN_GRACE_MS } from './eventPins';
 
 export type Admission = 'OPEN' | 'PRIVATE';
 export type Attendance = 'JOINED' | 'PENDING' | 'DECLINED';
@@ -56,19 +57,39 @@ export async function createEvent(creatorId: string, draft: EventDraft, inviteHa
   });
 }
 
+export type EventWhen = 'UPCOMING' | 'PAST';
+
+/**
+ * UPCOMING = not started yet, or started less than EVENT_PIN_GRACE_MS ago (still
+ * happening), soonest first. PAST = everything older, newest first. `max` is the
+ * page size: the caller raises it to load more.
+ */
 export function onEvents(
   viewerId: string,
+  when: EventWhen,
+  max: number,
   onChange: (events: Event[]) => void,
   onError: () => void,
 ): Unsubscribe {
-  const visibleEvents = query(collection(db, 'events'), or(
-    where('visible', '==', true),
-    where('creatorId', '==', viewerId),
-    where('invitedIds', 'array-contains', viewerId),
-  ));
+  const upcoming = when === 'UPCOMING';
+  const cutoff = Timestamp.fromMillis(Date.now() - EVENT_PIN_GRACE_MS);
+  // Needs the composite indexes on startsAt in firestore.indexes.json.
+  const visibleEvents = query(
+    collection(db, 'events'),
+    and(
+      or(
+        where('visible', '==', true),
+        where('creatorId', '==', viewerId),
+        where('invitedIds', 'array-contains', viewerId),
+      ),
+      where('startsAt', upcoming ? '>=' : '<', cutoff),
+    ),
+    orderBy('startsAt', upcoming ? 'asc' : 'desc'),
+    limit(max),
+  );
   return onSnapshot(visibleEvents, (snapshot) => {
     const events = snapshot.docs.map((event) => ({ ...event.data(), id: event.id }) as Event);
-    onChange(events.sort((a, b) => a.startsAt.toMillis() - b.startsAt.toMillis()));
+    onChange(events);
   }, onError);
 }
 
@@ -91,6 +112,10 @@ export function joinEvent(event: Event, userId: string) {
   return setDoc(doc(db, 'events', event.id, 'attendance', userId), {
     status: event.admission === 'OPEN' ? 'JOINED' : 'PENDING',
   });
+}
+
+export function cancelEvent(eventId: string) {
+  return deleteDoc(doc(db, 'events', eventId));
 }
 
 export function answerEventRequest(eventId: string, userId: string, accept: boolean) {

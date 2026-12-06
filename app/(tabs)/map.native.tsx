@@ -278,7 +278,7 @@ export default function MapScreen() {
   useEffect(() => {
     setEvents([]);
     if (!userId) return;
-    return onEvents(userId, setEvents, () => console.warn('[map] could not load events'));
+    return onEvents(userId, 'UPCOMING', 100, setEvents, () => console.warn('[map] could not load events'));
   }, [userId]);
 
   // Subscribe to my chats — used to tag clusters with a named group chat.

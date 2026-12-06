@@ -8,8 +8,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { auth } from '@/config/firebase';
 import { onUserProfile } from '@/lib/firestore';
 import {
-  answerEventRequest, createEvent, joinEvent, onAttendance, onEventRequests, onEvents,
-  type Admission, type Attendance, type Event, type EventLocation,
+  answerEventRequest, cancelEvent, createEvent, joinEvent, onAttendance, onEventRequests, onEvents,
+  type Admission, type Attendance, type Event, type EventLocation, type EventWhen,
 } from '@/features/events/events';
 import EventLocationPicker from '@/features/events/EventLocationPicker';
 import searchPlace from '@/features/spots/searchPlace';
@@ -217,10 +217,11 @@ function Applicant({ userId, children }: { userId: string; children: ReactNode }
   );
 }
 
-function EventCard({ event, userId }: { event: Event; userId: string }) {
+function EventCard({ event, userId, past = false }: { event: Event; userId: string; past?: boolean }) {
   const [attendance, setAttendance] = useState<Attendance | null>();
   const [requests, setRequests] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
+  const [confirmCancel, setConfirmCancel] = useState(false);
   const [error, setError] = useState('');
   const isHost = event.creatorId === userId;
 
@@ -244,7 +245,7 @@ function EventCard({ event, userId }: { event: Event; userId: string }) {
   }
 
   return (
-    <View className="gap-2.5 rounded-2xl border border-glass-border bg-glass p-4">
+    <View className={`gap-2.5 rounded-2xl border border-glass-border bg-glass p-4 ${past ? 'opacity-70' : ''}`}>
       <Text className="text-lg font-bold text-fog">{event.title}</Text>
       <Text className="text-sm text-fog/80">{event.startsAt.toDate().toLocaleString()}</Text>
       <Text className="text-sm text-fog/70">
@@ -254,6 +255,8 @@ function EventCard({ event, userId }: { event: Event; userId: string }) {
       {isHost ? (
         <>
           <Text className="font-semibold text-fog">You’re hosting</Text>
+          <EventButton label={confirmCancel ? 'Tap again to cancel the event' : 'Cancel event'} secondary disabled={busy}
+            onPress={() => (confirmCancel ? changeAttendance(() => cancelEvent(event.id)) : setConfirmCancel(true))} />
           {event.admission === 'PRIVATE' && (
             <Text className="text-sm text-fog/75">{requests.length ? 'Join requests' : 'No pending join requests'}</Text>
           )}
@@ -267,8 +270,10 @@ function EventCard({ event, userId }: { event: Event; userId: string }) {
           ))}
         </>
       ) : attendance === null ? (
-        <EventButton label={event.admission === 'OPEN' ? 'Join' : 'Request to join'}
-          disabled={busy} onPress={() => changeAttendance(() => joinEvent(event, userId))} />
+        past ? null : (
+          <EventButton label={event.admission === 'OPEN' ? 'Join' : 'Request to join'}
+            disabled={busy} onPress={() => changeAttendance(() => joinEvent(event, userId))} />
+        )
       ) : attendance ? (
         <Text accessibilityLiveRegion="polite" className="font-semibold text-fog">
           {{ JOINED: 'Joined', PENDING: 'Request pending', DECLINED: 'Request declined' }[attendance]}
@@ -279,14 +284,37 @@ function EventCard({ event, userId }: { event: Event; userId: string }) {
   );
 }
 
+const PAGE_SIZE = 25;
+
+// Loads one page of events and a way to ask for the next page. `enabled` false
+// keeps the listener closed (past events open only on request).
+function useEventPage(userId: string, when: EventWhen, enabled: boolean, retry: number) {
+  const [max, setMax] = useState(PAGE_SIZE);
+  const [events, setEvents] = useState<Event[]>();
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    if (!enabled) return;
+    return onEvents(userId, when, max, setEvents, () => setFailed(true));
+  }, [userId, when, max, enabled, retry]);
+
+  return {
+    events,
+    failed,
+    clearFailed: () => setFailed(false),
+    // A full page means there may be more.
+    hasMore: !!events && events.length >= max,
+    loadMore: () => setMax((previous) => previous + PAGE_SIZE),
+  };
+}
+
 function EventsList({ userId }: { userId: string }) {
   const insets = useSafeAreaInsets();
-  const [events, setEvents] = useState<Event[]>();
   const [create, setCreate] = useState(false);
-  const [loadError, setLoadError] = useState(false);
+  const [showPast, setShowPast] = useState(false);
   const [retry, setRetry] = useState(0);
-
-  useEffect(() => onEvents(userId, setEvents, () => setLoadError(true)), [userId, retry]);
+  const upcoming = useEventPage(userId, 'UPCOMING', true, retry);
+  const past = useEventPage(userId, 'PAST', showPast, retry);
 
   return (
     <View className="flex-1 bg-void" style={{ paddingTop: insets.top }}>
@@ -295,22 +323,40 @@ function EventsList({ userId }: { userId: string }) {
         <EventButton label="Create event" onPress={() => setCreate(true)} />
       </View>
       <FlatList
-        data={events ?? []}
+        data={upcoming.events ?? []}
         keyExtractor={(event) => event.id}
         renderItem={({ item }) => <EventCard event={item} userId={userId} />}
         contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: insets.bottom + 88, gap: 12 }}
-        ListEmptyComponent={loadError ? (
+        ListHeaderComponent={<Text className="font-semibold text-fog/75">Upcoming</Text>}
+        ListEmptyComponent={upcoming.failed ? (
           <View className="gap-3">
             <Text className="text-fog">Could not load events.</Text>
             <EventButton label="Retry" secondary onPress={() => {
-              setLoadError(false);
+              upcoming.clearFailed();
+              past.clearFailed();
               setRetry((previous) => previous + 1);
             }} />
           </View>
-        ) : events ? (
-          <Text className="text-fog/75">No events yet.</Text>
+        ) : upcoming.events ? (
+          <Text className="text-fog/75">No upcoming events.</Text>
         ) : (
           <ActivityIndicator accessibilityLabel="Loading events" />
+        )}
+        ListFooterComponent={(
+          <View className="mt-3 gap-3">
+            {upcoming.hasMore && <EventButton label="Show more" secondary onPress={upcoming.loadMore} />}
+            <EventButton label={showPast ? 'Hide past events' : 'Show past events'} secondary
+              onPress={() => setShowPast((previous) => !previous)} />
+            {showPast && (
+              <>
+                <Text className="font-semibold text-fog/75">Past</Text>
+                {past.failed && <Text className="text-fog">Could not load past events.</Text>}
+                {past.events?.length === 0 && <Text className="text-fog/75">No past events.</Text>}
+                {past.events?.map((event) => <EventCard key={event.id} event={event} userId={userId} past />)}
+                {past.hasMore && <EventButton label="Show more" secondary onPress={past.loadMore} />}
+              </>
+            )}
+          </View>
         )}
       />
       {create && <EventComposer userId={userId} onClose={() => setCreate(false)} />}
