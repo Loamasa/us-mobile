@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { Modal, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-// Resolves to the dev shim on web via metro.config.js.
+// Resolves to the OpenStreetMap shim on Android and web via metro.config.js.
 import MapView, { Marker } from 'react-native-maps';
 import { DARK_MAP_STYLE } from '@/config/mapStyles';
-import { MAP_DEFAULTS } from '@/config/constants';
+import { COLORS, MAP_DEFAULTS } from '@/config/constants';
 import type { EventLocation } from './events';
 
 interface EventLocationPickerProps {
@@ -35,7 +35,21 @@ export default function EventLocationPicker({ initial, onConfirm, onCancel }: Ev
             setPin({ latitude, longitude });
           }}
         >
-          {pin && <Marker coordinate={pin} />}
+          {pin && (
+            <Marker coordinate={pin} anchor={{ x: 0.5, y: 0.5 }}>
+              <View
+                collapsable={false}
+                style={{
+                  width: 20,
+                  height: 20,
+                  borderRadius: 10,
+                  backgroundColor: COLORS.mint,
+                  borderWidth: 2,
+                  borderColor: COLORS.fog,
+                }}
+              />
+            </Marker>
+          )}
         </MapView>
         <View
           pointerEvents="box-none"

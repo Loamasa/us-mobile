@@ -155,3 +155,31 @@ test('guest recovery only uses the current auth session and explains a failed se
   const notice = findElement(SignInScreen(), (item) => item.props?.accessibilityRole === 'alert');
   assert.match(notice.props.children, /finish setting up your guest account/i);
 });
+
+test('event location picker draws and moves the selected marker', () => {
+  const initial = { latitude: 55.6, longitude: 13 };
+  const tapped = { latitude: 55.61, longitude: 13.01 };
+  let selected = initial;
+  let confirmed;
+  const EventLocationPicker = loadScreen('src/features/events/EventLocationPicker.tsx', {
+    react: { useState: () => [selected, (value) => { selected = value; }] },
+    'react-native': { View: 'View', Pressable: 'Pressable' },
+    'react-native-safe-area-context': { useSafeAreaInsets: () => ({ bottom: 0 }) },
+    'react-native-maps': { __esModule: true, default: 'MapView', Marker: 'Marker' },
+    '@/config/constants': { MAP_DEFAULTS: {}, COLORS: { mint: '#00E096', fog: '#F2F4F6' } },
+  });
+  const render = () => EventLocationPicker({ initial, onConfirm: (value) => { confirmed = value; } });
+  const marker = (tree) => findElement(tree, (item) => item.type === 'Marker');
+
+  const opened = render();
+  assert.equal(marker(opened).props.coordinate, initial);
+  assert.ok(marker(opened).props.children, 'The map shim needs visible marker content');
+
+  findElement(opened, (item) => item.type === 'MapView').props.onPress({ nativeEvent: { coordinate: tapped } });
+  const moved = render();
+  assert.equal(marker(moved).props.coordinate.latitude, tapped.latitude);
+  assert.equal(marker(moved).props.coordinate.longitude, tapped.longitude);
+  assert.ok(marker(moved).props.children);
+  findElement(moved, (item) => item.type === 'Pressable' && item.props.disabled === false).props.onPress();
+  assert.equal(confirmed, marker(moved).props.coordinate);
+});
