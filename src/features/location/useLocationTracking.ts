@@ -11,28 +11,9 @@ import {
 } from '@/lib/firestore';
 import { toHex } from '@/features/e2ee/envelope';
 import { useChatKeys } from '@/features/e2ee/useChatKeys';
-import { haversineDistance } from '@/utils/distance';
-import { isSpotActiveNow } from '@/features/spots/spotSchedule';
+import findContainingSpot from '@/features/spots/findContainingSpot';
 import { MAP_DEFAULTS } from '@/config/constants';
 import type { UserSpot } from '@/types';
-
-function findContainingSpot(
-  lat: number,
-  lng: number,
-  spots: UserSpot[]
-): UserSpot | null {
-  for (const spot of spots) {
-    if (!isSpotActiveNow(spot)) continue;
-    const dist = haversineDistance(
-      lat,
-      lng,
-      spot.location.latitude,
-      spot.location.longitude
-    );
-    if (dist <= spot.radius) return spot;
-  }
-  return null;
-}
 
 /**
  * Watches the user's position and writes it to Firestore ONLY when the
@@ -49,6 +30,9 @@ export function useLocationTracking() {
   const isStartingRef = useRef(false);
   const reevaluateRef = useRef<() => void>(() => {});
   const spotsRef = useRef<UserSpot[]>([]);
+  // The newest fix this session received. The OS "last known" position can be
+  // hours old, so it is never published as if it were current.
+  const lastFixRef = useRef<{ latitude: number; longitude: number } | null>(null);
   // Starts true: a previous session may have died while a location doc was
   // published (app killed inside a spot). The first out-of-spot fix after a
   // cold start must delete that stale doc; deleting a missing doc is a no-op.
@@ -124,6 +108,11 @@ export function useLocationTracking() {
       }
     };
 
+    const onFix = (latitude: number, longitude: number) => {
+      lastFixRef.current = { latitude, longitude };
+      publishIfInSpot(latitude, longitude);
+    };
+
     const startTracking = async () => {
       // Profile snapshots can arrive while the permission dialog is open; a
       // second watcher here would never be removed.
@@ -139,11 +128,21 @@ export function useLocationTracking() {
             accuracy: Location.Accuracy.Balanced,
             distanceInterval: MAP_DEFAULTS.locationDistanceInterval,
           },
-          (loc) => publishIfInSpot(loc.coords.latitude, loc.coords.longitude)
+          (loc) => onFix(loc.coords.latitude, loc.coords.longitude)
         );
         // Ghost mode or sign-out happened while it was starting.
-        if (disposed || !isTrackingRef.current) subscription.remove();
-        else subscriptionRef.current = subscription;
+        if (disposed || !isTrackingRef.current) {
+          subscription.remove();
+        } else {
+          subscriptionRef.current = subscription;
+          // A watcher with a distance filter can stay silent until you move, so
+          // ask for one fresh fix to start from.
+          Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced })
+            .then((loc) => {
+              if (!disposed && isTrackingRef.current) onFix(loc.coords.latitude, loc.coords.longitude);
+            })
+            .catch(() => {});
+        }
       } finally {
         isStartingRef.current = false;
       }
@@ -168,11 +167,10 @@ export function useLocationTracking() {
       }
     });
 
-    const reevaluateAtLastPosition = async () => {
-      if (!subscriptionRef.current || !isTrackingRef.current) return;
-      const current = await Location.getLastKnownPositionAsync();
-      if (current) {
-        publishIfInSpot(current.coords.latitude, current.coords.longitude);
+    const reevaluateAtLastPosition = () => {
+      const fix = lastFixRef.current;
+      if (fix && subscriptionRef.current && isTrackingRef.current) {
+        publishIfInSpot(fix.latitude, fix.longitude);
       }
     };
 
@@ -192,6 +190,7 @@ export function useLocationTracking() {
     return () => {
       disposed = true;
       reevaluateRef.current = () => {};
+      lastFixRef.current = null;
       clearInterval(scheduleTick);
       profileUnsubscribe?.();
       spotsUnsubscribe?.();
