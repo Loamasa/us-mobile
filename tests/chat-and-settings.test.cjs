@@ -183,3 +183,19 @@ test('event location picker draws and moves the selected marker', () => {
   findElement(moved, (item) => item.type === 'Pressable' && item.props.disabled === false).props.onPress();
   assert.equal(confirmed, marker(moved).props.coordinate);
 });
+
+test('a gathering card only offers chat when the viewer has access', () => {
+  const BroadcastCard = loadScreen('src/features/broadcasts/BroadcastCard.tsx', {
+    react: { useEffect() {}, useMemo: (compute) => compute(), useState: (value) => [value] },
+    'react-native': { Text: 'Text', TouchableOpacity: 'TouchableOpacity' },
+    '@/config/constants': { COLORS: {} },
+  });
+  const broadcast = {
+    createdBy: 'host', memberIds: ['host', 'early', 'late'], invitedIds: [],
+    expiresAt: { toDate: () => new Date(Date.now() + 60_000) },
+    location: { latitude: 55.6, longitude: 13 }, radius: 100, chatId: 'original-chat',
+  };
+  const chatLabel = (tree) => findElement(tree, (item) => item.props?.children === 'Open Group Chat');
+  assert.equal(chatLabel(BroadcastCard({ broadcast, viewerId: 'late', mode: 'MEMBER' })), undefined);
+  assert.ok(chatLabel(BroadcastCard({ broadcast, viewerId: 'early', mode: 'MEMBER', onOpenChat() {} })));
+});

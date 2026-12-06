@@ -67,6 +67,7 @@ async function batch(writes, token) {
     method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
     body: JSON.stringify({ writes: writes.map(({ path, data, mask }) => {
       paths.push(path);
+      if (data === undefined) return { delete: docName(path) };
       return { update: { name: docName(path), fields: fields(data) }, ...(mask ? { updateMask: { fieldPaths: mask } } : {}) };
     }) }),
   });
@@ -98,6 +99,27 @@ test('unauthenticated callers cannot read a location', async () => {
 });
 test('a stranger cannot read a location directly', async () => {
   assert.equal(await read(`locations/${alice.localId}`, bob.idToken), 403);
+});
+
+test('turning off location sharing blocks a previously prepared location write', async () => {
+  const user = await account('location-sharing');
+  const profilePath = `users/${user.localId}`;
+  const locationPath = `locations/${user.localId}`;
+  const location = { envelope: envelope(), expireAt: new Date(Date.now() + 3600e3) };
+  await fixture(profilePath, { handle: 'location_sharing', settings: { globalLocationSharing: true } });
+  await fixture(`users/${user.localId}/friends/${bob.localId}`, { status: 'ACTIVE' });
+  paths.push(locationPath);
+  assert.equal(await commit(locationPath, location, user.idToken, ['updatedAt']), 200);
+  assert.equal(await read(locationPath, bob.idToken), 200);
+  assert.equal(await batch([
+    { path: profilePath, data: { settings: { globalLocationSharing: false } }, mask: ['settings.globalLocationSharing'] },
+    { path: locationPath },
+  ], user.idToken), 200);
+  assert.equal(await commit(locationPath, location, user.idToken, ['updatedAt']), 403);
+  assert.equal(await read(locationPath, bob.idToken), 404, 'friends can keep listening for the next location');
+  assert.equal(await write(profilePath, { settings: { globalLocationSharing: true } }, user.idToken, ['settings.globalLocationSharing']), 200);
+  assert.equal(await commit(locationPath, location, user.idToken, ['updatedAt']), 200);
+  assert.equal(await read(locationPath, bob.idToken), 200);
 });
 // ── Friendship needs the list owner's consent ──
 test('a stranger cannot grant themselves friendship to read a location', async () => {
@@ -416,4 +438,18 @@ test('only the organizer can cancel an event', async () => {
   });
   assert.equal(await fetch(`${docs}/${path}`, { method: 'DELETE', headers: { Authorization: `Bearer ${bob.idToken}` } }).then((r) => r.status), 403);
   assert.equal(await fetch(`${docs}/${path}`, { method: 'DELETE', headers: { Authorization: `Bearer ${alice.idToken}` } }).then((r) => r.status), 200);
+});
+
+test('attendance closes three hours after an event starts', async () => {
+  const startsAt = (hoursAgo) => new Date(Date.now() - hoursAgo * 3600e3);
+  const event = { creatorId: alice.localId, title: 'Coffee', details: '', visible: true, invitedIds: [] };
+  const live = await fixture(`events/${prefix}-active`, { ...event, admission: 'OPEN', startsAt: startsAt(2) });
+  const past = await fixture(`events/${prefix}-past`, { ...event, admission: 'OPEN', startsAt: startsAt(4) });
+  const pastPrivate = await fixture(`events/${prefix}-past-private`, { ...event, admission: 'PRIVATE', startsAt: startsAt(4) });
+  assert.equal(await write(`${live}/attendance/${bob.localId}`, { status: 'JOINED' }, bob.idToken), 200);
+  assert.equal(await write(`${past}/attendance/${bob.localId}`, { status: 'JOINED' }, bob.idToken), 403);
+  assert.equal(await write(`${pastPrivate}/attendance/${bob.localId}`, { status: 'PENDING' }, bob.idToken), 403);
+  const request = await fixture(`${pastPrivate}/attendance/${dana.localId}`, { status: 'PENDING' });
+  assert.equal(await write(request, { status: 'JOINED' }, alice.idToken, ['status']), 403);
+  assert.equal(await write(request, { status: 'DECLINED' }, alice.idToken, ['status']), 200);
 });

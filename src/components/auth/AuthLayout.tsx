@@ -2,7 +2,8 @@
  * Shared layout for onboarding + auth screens (prototype: Onboarding.tsx / AuthFlow.tsx).
  * Ambient accent glow blob, "us" logo chip, optional step dots, full-width CTA.
  */
-import { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
+import { useObserve } from 'expo-observe';
 import {
   View,
   Text,
@@ -84,6 +85,9 @@ export default function AuthLayout({
   secondaryLabel,
   onSecondary,
 }: AuthLayoutProps) {
+  const { markInteractive } = useObserve();
+  useEffect(() => { markInteractive(); }, [markInteractive]);
+
   const accentDef = ACCENTS[accent];
   const ctaClass =
     ctaVariant === 'white' ? 'bg-white' : accentDef.ctaClass;

@@ -3,7 +3,7 @@ import {
   Timestamp, updateDoc, where, type Unsubscribe,
 } from 'firebase/firestore';
 import { db } from '@/config/firebase';
-import { EVENT_PIN_GRACE_MS } from './eventPins';
+import { EVENT_PIN_GRACE_MS, eventClosesAt } from './eventPins';
 
 export type Admission = 'OPEN' | 'PRIVATE';
 export type Attendance = 'JOINED' | 'PENDING' | 'DECLINED';
@@ -70,9 +70,10 @@ export function onEvents(
   max: number,
   onChange: (events: Event[]) => void,
   onError: () => void,
+  nowMs = Date.now(),
 ): Unsubscribe {
   const upcoming = when === 'UPCOMING';
-  const cutoff = Timestamp.fromMillis(Date.now() - EVENT_PIN_GRACE_MS);
+  const cutoff = Timestamp.fromMillis(nowMs - EVENT_PIN_GRACE_MS);
   // Needs the composite indexes on startsAt in firestore.indexes.json.
   const visibleEvents = query(
     collection(db, 'events'),
@@ -82,7 +83,7 @@ export function onEvents(
         where('creatorId', '==', viewerId),
         where('invitedIds', 'array-contains', viewerId),
       ),
-      where('startsAt', upcoming ? '>=' : '<', cutoff),
+      where('startsAt', upcoming ? '>' : '<=', cutoff),
     ),
     orderBy('startsAt', upcoming ? 'asc' : 'desc'),
     limit(max),
@@ -109,6 +110,7 @@ export function onEventRequests(
 }
 
 export function joinEvent(event: Event, userId: string) {
+  if (eventClosesAt(event) <= Date.now()) return Promise.reject(new Error('This event has ended.'));
   return setDoc(doc(db, 'events', event.id, 'attendance', userId), {
     status: event.admission === 'OPEN' ? 'JOINED' : 'PENDING',
   });

@@ -5,7 +5,7 @@ import { View, ActivityIndicator, Text } from 'react-native';
 import { onAuthStateChanged, signInWithEmailAndPassword, type User } from 'firebase/auth';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import * as Sentry from '@sentry/react-native';
-import { Observe, ObserveRoot, useObserve } from 'expo-observe';
+import { Observe, ObserveRoot } from 'expo-observe';
 import { auth, db, getAuthEmulatorUrl } from '@/config/firebase';
 import { publishPublicKey } from '@/lib/firestore';
 import ErrorBoundary from '@/components/ErrorBoundary';
@@ -165,12 +165,6 @@ async function ensureDevUser() {
 
 function RootLayout() {
   const [ready, setReady] = useState(false);
-  const { markInteractive } = useObserve();
-
-  // Startup work (dev sign-in) is done: tell Observe the app is usable.
-  useEffect(() => {
-    if (ready) markInteractive();
-  }, [ready, markInteractive]);
 
   // Friends can only encrypt to you once your key is published.
   useEffect(() => {

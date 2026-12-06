@@ -33,10 +33,6 @@ export function useLocationTracking() {
   // The newest fix this session received. The OS "last known" position can be
   // hours old, so it is never published as if it were current.
   const lastFixRef = useRef<{ latitude: number; longitude: number } | null>(null);
-  // Starts true: a previous session may have died while a location doc was
-  // published (app killed inside a spot). The first out-of-spot fix after a
-  // cold start must delete that stale doc; deleting a missing doc is a no-op.
-  const lastPublishedRef = useRef<boolean>(true);
   const [userId, setUserId] = useState<string | null>(
     auth.currentUser?.uid ?? null
   );
@@ -71,15 +67,32 @@ export function useLocationTracking() {
     if (!userId) return;
 
     let disposed = false;
+    let watchVersion = 0;
+    let writeVersion = 0;
+    // A previous session may have left a location document behind.
+    let mayHaveLocation = true;
     let profileUnsubscribe: (() => void) | null = null;
     let spotsUnsubscribe: (() => void) | null = null;
 
+    const clearPublishedLocation = async () => {
+      if (!mayHaveLocation) return;
+      mayHaveLocation = false;
+      try {
+        await deleteLocation(userId);
+      } catch (error) {
+        mayHaveLocation = true;
+        console.warn('[location] could not clear location:', error);
+      }
+    };
+
     const publishIfInSpot = async (latitude: number, longitude: number) => {
-      if (!isTrackingRef.current) return;
+      if (disposed || !isTrackingRef.current) return;
+      const version = ++writeVersion;
       const spot = findContainingSpot(latitude, longitude, spotsRef.current);
 
       try {
         if (spot) {
+          mayHaveLocation = true;
           await updateLocation(
             userId,
             {
@@ -96,12 +109,11 @@ export function useLocationTracking() {
                 radius: spot.radius,
               },
             },
-            recipientsRef.current
+            recipientsRef.current,
+            () => !disposed && isTrackingRef.current && version === writeVersion,
           );
-          lastPublishedRef.current = true;
-        } else if (lastPublishedRef.current) {
-          await deleteLocation(userId);
-          lastPublishedRef.current = false;
+        } else {
+          await clearPublishedLocation();
         }
       } catch (e) {
         console.warn('[location] publish failed:', e);
@@ -109,6 +121,7 @@ export function useLocationTracking() {
     };
 
     const onFix = (latitude: number, longitude: number) => {
+      if (disposed || !isTrackingRef.current) return;
       lastFixRef.current = { latitude, longitude };
       publishIfInSpot(latitude, longitude);
     };
@@ -119,19 +132,21 @@ export function useLocationTracking() {
       if (subscriptionRef.current || isStartingRef.current) return;
       isStartingRef.current = true;
       isTrackingRef.current = true;
+      const version = ++watchVersion;
+      const isCurrent = () => !disposed && isTrackingRef.current && version === watchVersion;
       try {
         const { status } = await Location.requestForegroundPermissionsAsync();
-        if (status !== 'granted' || disposed || !isTrackingRef.current) return;
+        if (status !== 'granted' || !isCurrent()) return;
 
         const subscription = await Location.watchPositionAsync(
           {
             accuracy: Location.Accuracy.Balanced,
             distanceInterval: MAP_DEFAULTS.locationDistanceInterval,
           },
-          (loc) => onFix(loc.coords.latitude, loc.coords.longitude)
+          (loc) => { if (isCurrent()) onFix(loc.coords.latitude, loc.coords.longitude); }
         );
         // Ghost mode or sign-out happened while it was starting.
-        if (disposed || !isTrackingRef.current) {
+        if (!isCurrent()) {
           subscription.remove();
         } else {
           subscriptionRef.current = subscription;
@@ -139,23 +154,26 @@ export function useLocationTracking() {
           // ask for one fresh fix to start from.
           Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced })
             .then((loc) => {
-              if (!disposed && isTrackingRef.current) onFix(loc.coords.latitude, loc.coords.longitude);
+              if (isCurrent() && !lastFixRef.current) onFix(loc.coords.latitude, loc.coords.longitude);
             })
             .catch(() => {});
         }
+      } catch (error) {
+        if (isCurrent()) console.warn('[location] could not start tracking:', error);
       } finally {
-        isStartingRef.current = false;
+        if (!disposed && version === watchVersion) isStartingRef.current = false;
       }
     };
 
-    const stopTracking = async () => {
+    const stopTracking = () => {
+      watchVersion++;
+      writeVersion++;
+      isStartingRef.current = false;
       isTrackingRef.current = false;
+      lastFixRef.current = null;
       subscriptionRef.current?.remove();
       subscriptionRef.current = null;
-      if (lastPublishedRef.current) {
-        await deleteLocation(userId);
-        lastPublishedRef.current = false;
-      }
+      void clearPublishedLocation();
     };
 
     profileUnsubscribe = onUserProfile(userId, (profile) => {
@@ -191,11 +209,13 @@ export function useLocationTracking() {
       disposed = true;
       reevaluateRef.current = () => {};
       lastFixRef.current = null;
+      spotsRef.current = [];
       clearInterval(scheduleTick);
       profileUnsubscribe?.();
       spotsUnsubscribe?.();
       subscriptionRef.current?.remove();
       subscriptionRef.current = null;
+      isStartingRef.current = false;
       isTrackingRef.current = false;
     };
   }, [userId]);

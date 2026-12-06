@@ -1,14 +1,14 @@
 import { useEffect, useState, useRef, useMemo } from 'react';
 import { View, Text, TouchableOpacity, Alert } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useObserve } from 'expo-observe';
 import * as Location from 'expo-location';
 import { onAuthStateChanged } from 'firebase/auth';
-import { doc, updateDoc } from 'firebase/firestore';
-import { auth, db } from '@/config/firebase';
+import { auth } from '@/config/firebase';
 import {
   onUserSpots,
   onUserProfile,
-  deleteLocation,
+  setLocationSharing,
   onChats,
   getOrCreateGroupChat,
   getOrCreateDmChat,
@@ -63,6 +63,7 @@ import type MapView from 'react-native-maps';
 
 export default function MapScreen() {
   const router = useRouter();
+  const { markInteractive } = useObserve();
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
   const [spots, setSpots] = useState<UserSpot[]>([]);
   const [profile, setProfile] = useState<UserProfile | null>(null);
@@ -84,6 +85,10 @@ export default function MapScreen() {
   const [openingChat, setOpeningChat] = useState(false);
   const [currentTime, setCurrentTime] = useState(new Date());
   const mapRef = useRef<MapView>(null);
+
+  useEffect(() => {
+    if (userId && profile?.id === userId) markInteractive();
+  }, [userId, profile?.id, markInteractive]);
 
   // Track auth state so profile/spots re-subscribe on account switch
   useEffect(() => {
@@ -162,6 +167,11 @@ export default function MapScreen() {
     broadcastInvites.find((b) => b.id === selectedBroadcastId) ??
     friendSolo.find((b) => b.id === selectedBroadcastId) ??
     null;
+  const canOpenSelectedBroadcastChat = selectedBroadcast && (
+    selectedBroadcast.chatId
+      ? chats.some((chat) => chat.id === selectedBroadcast.chatId && chat.memberIds.includes(userId ?? ''))
+      : selectedBroadcast.createdBy === userId
+  );
   const selectedBroadcastMode: 'MEMBER' | 'INVITE' | 'PEEK' = myBroadcasts.some(
     (b) => b.id === selectedBroadcastId
   )
@@ -312,12 +322,8 @@ export default function MapScreen() {
       console.warn('toggleGhostMode: no user signed in');
       return;
     }
-    const newValue = !ghostMode;
     try {
-      await updateDoc(doc(db, 'users', userId), {
-        'settings.globalLocationSharing': !newValue,
-      });
-      if (newValue) await deleteLocation(userId);
+      await setLocationSharing(userId, ghostMode);
     } catch (err) {
       console.error('toggleGhostMode failed:', err);
       Alert.alert('Could not change ghost mode', errorMessage(err, 'Check your connection and try again.'));
@@ -394,7 +400,7 @@ export default function MapScreen() {
   // ── Broadcast handlers ──────────────────────────────────────────────────────
 
   const handleOpenBroadcastChat = async (b: Broadcast) => {
-    if (!userId || openingChat) return;
+    if (!userId || openingChat || b.id !== selectedBroadcast?.id || !canOpenSelectedBroadcastChat) return;
     if (b.chatId) {
       setSelectedBroadcastId(null);
       router.push(`/chat/${b.chatId}`);
@@ -990,7 +996,7 @@ export default function MapScreen() {
           mode={selectedBroadcastMode}
           busy={broadcastBusy || openingChat}
           onClose={() => setSelectedBroadcastId(null)}
-          onOpenChat={handleOpenBroadcastChat}
+          onOpenChat={canOpenSelectedBroadcastChat ? handleOpenBroadcastChat : undefined}
           onAccept={handleAcceptBroadcast}
           onDecline={handleDeclineBroadcast}
           onEnd={handleEndBroadcast}

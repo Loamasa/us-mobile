@@ -111,12 +111,18 @@ service cloud.firestore {
     // (presence of users/{owner}/friends/{reader}). Live position is the most
     // sensitive data in the app — never world-readable.
     match /locations/{userId} {
+      function sharingEnabled(profile) {
+        // Older profiles may not have this setting yet.
+        return profile.data.get('settings', {}).get('globalLocationSharing', true) == true;
+      }
+
       allow read: if request.auth != null
                   && (request.auth.uid == userId
                       || exists(/databases/$(database)/documents/users/$(userId)/friends/$(request.auth.uid)));
       allow delete: if request.auth != null && request.auth.uid == userId;
       allow create, update: if request.auth != null
                     && request.auth.uid == userId
+                    && sharingEnabled(getAfter(/databases/$(database)/documents/users/$(userId)))
                     && request.resource.data.keys().hasOnly(['envelope', 'updatedAt', 'expireAt'])
                     && request.resource.data.updatedAt == request.time
                     && request.resource.data.expireAt is timestamp
@@ -245,13 +251,18 @@ service cloud.firestore {
           return get(/databases/$(database)/documents/events/$(eventId)).data;
         }
 
+        function stillOpen() {
+          return request.time < event().startsAt + duration.value(3, 'h');
+        }
+
         allow get: if canSee(event()) && (request.auth.uid == userId || request.auth.uid == event().creatorId);
         allow list: if request.auth != null && request.auth.uid == event().creatorId;
-        allow create: if canSee(event()) && request.auth.uid == userId && userId != event().creatorId
+        allow create: if canSee(event()) && stillOpen() && request.auth.uid == userId && userId != event().creatorId
           && request.resource.data.keys().hasOnly(['status'])
           && request.resource.data.status == (event().admission == 'OPEN' ? 'JOINED' : 'PENDING');
         allow update: if request.auth != null && request.auth.uid == event().creatorId
           && resource.data.status == 'PENDING' && request.resource.data.status in ['JOINED', 'DECLINED']
+          && (request.resource.data.status == 'DECLINED' || stillOpen())
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']);
       }
     }

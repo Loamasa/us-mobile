@@ -3,6 +3,25 @@ const assert = require('node:assert/strict');
 const { projectMapEntities } = require('../.expo/test-build/features/map/mapProjection.js');
 const { buildGroupPins } = require('../.expo/test-build/features/map/groupPins.js');
 const { default: eventPins, EVENT_PIN_GRACE_MS } = require('../.expo/test-build/features/events/eventPins.js');
+const { indexes } = require('../firestore.indexes.json');
+
+test('event discovery indexes cover all visibility filters in both time directions', () => {
+  for (const [fieldPath, mode] of [
+    ['visible', { order: 'ASCENDING' }],
+    ['creatorId', { order: 'ASCENDING' }],
+    ['invitedIds', { arrayConfig: 'CONTAINS' }],
+  ]) {
+    for (const order of ['ASCENDING', 'DESCENDING']) {
+      assert.ok(indexes.some((index) => index.collectionGroup === 'events'
+        && index.queryScope === 'COLLECTION'
+        && index.fields.length === 2
+        && index.fields[0].fieldPath === fieldPath
+        && Object.entries(mode).every(([key, value]) => index.fields[0][key] === value)
+        && index.fields[1].fieldPath === 'startsAt' && index.fields[1].order === order),
+      `Missing ${fieldPath} with startsAt ${order}`);
+    }
+  }
+});
 const presence = (lat, lng = 13, signal = null) => ({
   location: { lat, lng },
   profile: { displayName: 'Friend', avatarUrl: null, currentSignal: signal },

@@ -6,12 +6,16 @@ interface PinnableEvent {
   startsAt: { toMillis(): number };
 }
 
+export function eventClosesAt(event: Pick<PinnableEvent, 'startsAt'>): number {
+  return event.startsAt.toMillis() + EVENT_PIN_GRACE_MS;
+}
+
 type Located<T extends PinnableEvent> = T & { location: NonNullable<T['location']> };
 
 /** Events that have a location and have not ended yet, ready to render as map pins. */
 export default function eventPins<T extends PinnableEvent>(events: T[], nowMs: number): Located<T>[] {
   return events.filter(
     (event): event is Located<T> =>
-      !!event.location && event.startsAt.toMillis() + EVENT_PIN_GRACE_MS > nowMs
+      !!event.location && eventClosesAt(event) > nowMs
   );
 }

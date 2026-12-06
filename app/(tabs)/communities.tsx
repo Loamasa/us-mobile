@@ -12,6 +12,7 @@ import {
   type Admission, type Attendance, type Event, type EventLocation, type EventWhen,
 } from '@/features/events/events';
 import EventLocationPicker from '@/features/events/EventLocationPicker';
+import { eventClosesAt } from '@/features/events/eventPins';
 import searchPlace from '@/features/spots/searchPlace';
 
 const inputStyle = 'rounded-xl border border-glass-border bg-glass px-3 py-3 text-fog';
@@ -227,10 +228,9 @@ function EventCard({ event, userId, past = false }: { event: Event; userId: stri
 
   useEffect(() => {
     const failed = () => setError('Could not load attendance.');
-    return isHost
-      ? onEventRequests(event.id, setRequests, failed)
-      : onAttendance(event.id, userId, setAttendance, failed);
-  }, [event.id, isHost, userId]);
+    if (!isHost) return onAttendance(event.id, userId, setAttendance, failed);
+    if (!past) return onEventRequests(event.id, setRequests, failed);
+  }, [event.id, isHost, past, userId]);
 
   async function changeAttendance(action: () => Promise<void>) {
     setBusy(true);
@@ -257,10 +257,10 @@ function EventCard({ event, userId, past = false }: { event: Event; userId: stri
           <Text className="font-semibold text-fog">You’re hosting</Text>
           <EventButton label={confirmCancel ? 'Tap again to cancel the event' : 'Cancel event'} secondary disabled={busy}
             onPress={() => (confirmCancel ? changeAttendance(() => cancelEvent(event.id)) : setConfirmCancel(true))} />
-          {event.admission === 'PRIVATE' && (
+          {!past && event.admission === 'PRIVATE' && (
             <Text className="text-sm text-fog/75">{requests.length ? 'Join requests' : 'No pending join requests'}</Text>
           )}
-          {requests.map((id) => (
+          {!past && requests.map((id) => (
             <Applicant key={id} userId={id}>
               <EventButton label="Decline" secondary disabled={busy}
                 onPress={() => changeAttendance(() => answerEventRequest(event.id, id, false))} />
@@ -288,18 +288,18 @@ const PAGE_SIZE = 25;
 
 // Loads one page of events and a way to ask for the next page. `enabled` false
 // keeps the listener closed (past events open only on request).
-function useEventPage(userId: string, when: EventWhen, enabled: boolean, retry: number) {
+function useEventPage(userId: string, when: EventWhen, enabled: boolean, retry: number, now: number) {
   const [max, setMax] = useState(PAGE_SIZE);
   const [events, setEvents] = useState<Event[]>();
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     if (!enabled) return;
-    return onEvents(userId, when, max, setEvents, () => setFailed(true));
-  }, [userId, when, max, enabled, retry]);
+    return onEvents(userId, when, max, setEvents, () => setFailed(true), now);
+  }, [userId, when, max, enabled, retry, now]);
 
   return {
-    events,
+    events: events?.filter((event) => (eventClosesAt(event) > now) === (when === 'UPCOMING')),
     failed,
     clearFailed: () => setFailed(false),
     // A full page means there may be more.
@@ -313,8 +313,19 @@ function EventsList({ userId }: { userId: string }) {
   const [create, setCreate] = useState(false);
   const [showPast, setShowPast] = useState(false);
   const [retry, setRetry] = useState(0);
-  const upcoming = useEventPage(userId, 'UPCOMING', true, retry);
-  const past = useEventPage(userId, 'PAST', showPast, retry);
+  const [now, setNow] = useState(Date.now);
+  const upcoming = useEventPage(userId, 'UPCOMING', true, retry, now);
+  const past = useEventPage(userId, 'PAST', showPast, retry, now);
+  const nextEvent = upcoming.events?.[0];
+  const nextClose = nextEvent && eventClosesAt(nextEvent);
+
+  useEffect(() => {
+    if (nextClose === undefined) return;
+    // Refresh both queries as the next event moves into Past.
+    const delay = Math.min(Math.max(1, nextClose - Date.now()), 2_147_483_647);
+    const timer = setTimeout(() => setNow(Date.now()), delay);
+    return () => clearTimeout(timer);
+  }, [nextClose, now]);
 
   return (
     <View className="flex-1 bg-void" style={{ paddingTop: insets.top }}>
