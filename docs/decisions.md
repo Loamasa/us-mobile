@@ -66,3 +66,10 @@ Format:
 - The Map tab shows a pin for each readable event that has a location, from its start until 3 hours after. Pins follow the event's existing visibility rules, so invisible events show only to the host and invitees.
 - Location is stored as plain coordinates, like the rest of the event. Rules validate the range and refuse extra keys.
 - Rejected: reusing encrypted map gatherings (recipients are fixed at creation, see the 2026-12-04 entry). Rejected: pick-on-map via the Map tab, which would need draft state to survive a tab switch. The picker is a map inside a modal instead.
+
+## 2026-12-06 — Audit fixes: events window, shared listeners, fresh fixes
+
+- The Events tab has two lists. Upcoming = starts later or started less than 3 hours ago (same window as the map pin), soonest first. Past = older, newest first, shown only after "Show past events". Each list loads 25 and "Show more" adds 25, so there is no fixed cap. Past events have no Join button. The map reads the same Upcoming list (100). This needs three composite indexes on `startsAt` (`firestore.indexes.json`) and they must be deployed before the app update. Hosts can cancel an event (rules `delete`). Attendance records stay behind, unreadable. Rejected: filtering on the phone only (still downloads every event ever made).
+- `useFriendLocations` shares one set of listeners per user across the map tab, chats tab and chat screen. Rejected: a React provider in the layout (more wiring for the same effect).
+- Location publishing uses only fixes this session received, plus one fresh `getCurrentPositionAsync` at start. Rejected: `getLastKnownPositionAsync` with a `maxAge` (a stationary user would stop sending the 60 s heartbeat and friends would see them dimmed).
+- Friend-request and gathering create rules list their fields. Gatherings start with the creator as only member, so nobody is added without accepting.

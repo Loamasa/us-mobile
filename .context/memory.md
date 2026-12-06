@@ -47,8 +47,10 @@
 - EAS login/build run under user's Expo account. Can't script from here.
 
 ## Testing
+- **Events query needs deployed indexes**: `onEvents` filters and orders on `startsAt` with an OR, which needs the three `events` composite indexes in `firestore.indexes.json`. The emulator does not need them, production does: deploy indexes and wait for READY before shipping the app, or the Events tab fails to load.
 - **Browser runs whole app incl. map**: `metro.config.js` swaps `react-native-maps` → `src/dev/fakeMaps.tsx` on web and proxies emulator traffic same-origin (`/identitytoolkit*`→9099, `/google.firestore.v1.Firestore` + `/v1/projects`→8088). Not a test of native markers or Google Maps.
 - **Web map shim = real streets** (2026-11-08): Web Mercator (`src/dev/webMercator.ts`, unit-tested) over darkened OpenStreetMap tiles. Drag pans, wheel/± zooms, taps report the TAPPED coordinate (before: always map center). Inside a scrolling form a plain wheel scrolls, Ctrl+wheel/pinch zooms. `EXPO_PUBLIC_DEV_MAP_TILES=off` = old grid (offline), or a `{z}/{x}/{y}` template.
+- **The OpenStreetMap shim needs visible marker children.** Its `Marker` positions children in a zero-size view. Give custom markers a visible, fixed-size child, as in `src/features/events/EventLocationPicker.tsx`.
 - **Web `502 … Emulator proxy error (port 9099): ECONNREFUSED` / `auth/network-request-failed` = emulators not running**, not an app bug. `🔥 Firebase emulators connected` only means the client is configured. Start `npm run emulators` (Java 21), `npm run seed`, reload.
 - **`CI=1 npx expo start` serves STALE code**: CI mode turns off Metro's file watcher. In cloud sessions start Metro with `NODE_ENV=development npx expo start --web < /dev/null`; `CI=1` only for one-shot `expo export`.
 - **Blocking prod in Playwright: match the hostname** (`/(^|\.)googleapis\.com$/.test(url.hostname)`), not the URL — emulator traffic goes through `localhost:8081/identitytoolkit.googleapis.com/...`.
