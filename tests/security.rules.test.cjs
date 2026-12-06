@@ -182,7 +182,15 @@ test('a friend request to someone who turned requests off is denied', async () =
   assert.equal(await write(`users/${carol.localId}/friendRequests/${prefix}-blocked`, request(bob, carol, 'PENDING'), bob.idToken), 403);
 });
 test('a friend request to someone accepting requests goes through', async () => {
-  assert.equal(await write(`users/${alice.localId}/friendRequests/${prefix}-ok`, request(bob, alice, 'PENDING'), bob.idToken), 200);
+  paths.push(`users/${alice.localId}/friendRequests/${prefix}-ok`);
+  assert.equal(await commit(`users/${alice.localId}/friendRequests/${prefix}-ok`, request(bob, alice, 'PENDING'), bob.idToken, ['createdAt']), 200);
+});
+test('a friend request cannot carry extra fields or a made-up time', async () => {
+  const path = `users/${alice.localId}/friendRequests/${prefix}-junk`;
+  paths.push(path);
+  assert.equal(await commit(path, { ...request(bob, alice, 'PENDING'), junk: 'x' }, bob.idToken, ['createdAt']), 403, 'extra field');
+  assert.equal(await write(path, { ...request(bob, alice, 'PENDING'), createdAt: new Date('2099-01-01') }, bob.idToken), 403, 'client time');
+  assert.equal(await write(path, request(bob, alice, 'PENDING'), bob.idToken), 403, 'no time');
 });
 
 // ── Chats: members may only touch the last-message preview ──
@@ -281,6 +289,18 @@ test('a gathering invitee can accept', async () => {
 test('a gathering invitee can decline', async () => {
   const path = await gathering('decline');
   assert.equal(await write(path, { invitedIds: [] }, bob.idToken, ['invitedIds']), 200);
+});
+test('a gathering cannot be created with other people already in it', async () => {
+  const path = `broadcasts/${prefix}-forced`;
+  paths.push(path);
+  const data = (extra) => ({
+    createdBy: alice.localId, envelope: envelope(), expiresAt: new Date(Date.now() + 3600e3),
+    visibility: 'MEMBERS', memberIds: [alice.localId], invitedIds: [bob.localId], chatId: null, ...extra,
+  });
+  assert.equal(await commit(path, data({ memberIds: [alice.localId, bob.localId] }), alice.idToken, ['createdAt']), 403, 'forced member');
+  assert.equal(await commit(path, data({ visibility: 'EVERYONE' }), alice.idToken, ['createdAt']), 403, 'unknown visibility');
+  assert.equal(await commit(path, data({ chatId: 'someone-elses-chat' }), alice.idToken, ['createdAt']), 403, 'preset chat');
+  assert.equal(await commit(path, data(), alice.idToken, ['createdAt']), 200, 'normal gathering');
 });
 test('a gathering member can link the spawned chat', async () => {
   const path = await gathering('chat');
@@ -386,4 +406,14 @@ test('an event may carry a valid map location and nothing else', async () => {
     assert.equal(await write(`${path}-bad`, { ...event, location }, alice.idToken), 403, JSON.stringify(location));
   }
   assert.equal(await write(`${path}-bad`, { ...event, location: 'Malmö' }, alice.idToken), 403);
+});
+
+test('only the organizer can cancel an event', async () => {
+  const path = `events/${prefix}-cancel`;
+  await fixture(path, {
+    creatorId: alice.localId, title: 'Coffee', details: '', startsAt: new Date(Date.now() + 86_400_000),
+    visible: true, admission: 'OPEN', invitedIds: [],
+  });
+  assert.equal(await fetch(`${docs}/${path}`, { method: 'DELETE', headers: { Authorization: `Bearer ${bob.idToken}` } }).then((r) => r.status), 403);
+  assert.equal(await fetch(`${docs}/${path}`, { method: 'DELETE', headers: { Authorization: `Bearer ${alice.idToken}` } }).then((r) => r.status), 200);
 });

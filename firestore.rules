@@ -88,6 +88,8 @@ service cloud.firestore {
                       && request.resource.data.toUserId == userId
                       && request.auth.uid != userId
                       && request.resource.data.status == 'PENDING'
+                      && request.resource.data.keys().hasOnly(['fromUserId', 'toUserId', 'status', 'createdAt'])
+                      && request.resource.data.createdAt == request.time
                       && acceptsFriendRequests(userId);
         allow update: if request.auth.uid == userId
                       && resource.data.status == 'PENDING'
@@ -221,6 +223,8 @@ service cloud.firestore {
       }
 
       allow read: if canSee(resource.data);
+      // The organizer can cancel the event. Attendance records are left behind.
+      allow delete: if request.auth != null && request.auth.uid == resource.data.creatorId;
       allow create: if request.auth != null
         && request.resource.data.keys().hasOnly(['creatorId', 'title', 'details', 'startsAt', 'admission', 'visible', 'invitedIds', 'location'])
         && validLocation(request.resource.data)
@@ -256,7 +260,7 @@ service cloud.firestore {
     // members and invitees can see the pin/roster. FRIENDS visibility (solo
     // gathering) = additionally readable by the creator's friends, so they
     // can see the spot and whether the creator is there. Creation requires
-    // the caller to be the creator and a member. Invitees may only move
+    // the caller to be the creator and the only member (invitees join by accepting). Invitees may only move
     // themselves out of invitedIds (into memberIds or not); members may only
     // attach the spawned chatId.
     match /broadcasts/{broadcastId} {
@@ -267,10 +271,13 @@ service cloud.firestore {
                           && exists(/databases/$(database)/documents/users/$(resource.data.createdBy)/friends/$(request.auth.uid))));
       allow create: if request.auth != null
                     && request.resource.data.createdBy == request.auth.uid
-                    && request.auth.uid in request.resource.data.memberIds
+                    && request.resource.data.memberIds == [request.auth.uid]
                     && request.resource.data.keys().hasOnly(['createdBy', 'envelope', 'createdAt', 'expiresAt', 'visibility', 'memberIds', 'invitedIds', 'chatId'])
                     && request.resource.data.createdAt == request.time
                     && request.resource.data.expiresAt is timestamp
+                    && request.resource.data.visibility in ['FRIENDS', 'MEMBERS']
+                    && request.resource.data.chatId == null
+                    && request.resource.data.invitedIds is list
                     && request.resource.data.invitedIds.size() <= 64
                     && isEnvelope(request.resource.data.envelope);
       allow update: if request.auth != null && (
