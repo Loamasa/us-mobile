@@ -5,9 +5,11 @@
 
 ## Last Updated
 
-2026-12-06 — Expo Observe added (`expo-observe ~58.1.0`, config plugin, `ObserveRoot.wrap` and `markInteractive` in `app/_layout.tsx`). `Observe.configure({ dispatchInDebug: true })` makes debug builds send metrics too, for testing; remove it once the dashboard is confirmed. Adds a native module, so the runtime fingerprint changes: build a new APK (`npm run apk`) before OTA updates reach testers. Not yet built or seen in the Observe dashboard. Privacy notice does not mention Observe yet.
+2026-12-06 — Expo Observe measures startup when onboarding, sign-in, or the signed-in map is usable. Both privacy notices describe Observe and scheduled event data. Debug builds also send diagnostics for testing. A new APK build and Observe dashboard verification are pending.
 
-2026-12-06 — Audit fixes, uncommitted. Rules: friend requests and gatherings accept only the fields the app sends; hosts can cancel an event. Events tab splits Upcoming (starts later or started under 3 h ago) from Past (hidden until asked), 25 per page with Show more. The three friend-location listeners are now shared. Location publishing starts from a fresh fix, not the OS last-known position. Privacy notice names OpenStreetMap and the geocoder. Typecheck, 78 unit tests and the emulator suite (37 rules tests, SDK, verify) pass. **Not deployed:** deploy `firestore:indexes` first and wait until the three new `events` indexes are READY, then rules, then ship the app. Until the indexes exist the Events tab shows "Could not load events". Not run on a device.
+2026-12-06 — All six production event indexes are ready, and both ordered queries returned HTTP 200. Events move to Past as their three-hour window ends. Ghost Mode changes the profile and clears the location in one write batch. Gathering chat opens only for chat members. Typecheck, 81 unit tests, 39 Firestore rules tests, Expo compatibility, and Android and web bundle exports passed. The browser test verified the Upcoming to Past transition against local emulators.
+
+2026-12-06 — Production Firestore ruleset `d89f140e` matches the tested rules file. It blocks location writes while sharing is off and closes event joining and approvals three hours after the start.
 
 2026-12-06 — Updated `expo-location` to `58.0.24` and `expo-router` to `58.0.34` for Expo SDK compatibility. Expo compatibility check, typecheck, and 72 unit tests pass. The current Android runtime fingerprint is `1daabbab88787d6f15b078f122475c2430933e79`. A fresh APK is required to test this runtime.
 

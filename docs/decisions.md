@@ -73,3 +73,10 @@ Format:
 - `useFriendLocations` shares one set of listeners per user across the map tab, chats tab and chat screen. Rejected: a React provider in the layout (more wiring for the same effect).
 - Location publishing uses only fixes this session received, plus one fresh `getCurrentPositionAsync` at start. Rejected: `getLastKnownPositionAsync` with a `maxAge` (a stationary user would stop sending the 60 s heartbeat and friends would see them dimmed).
 - Friend-request and gathering create rules list their fields. Gatherings start with the creator as only member, so nobody is added without accepting.
+
+## 2026-12-06 — Event deadlines, location sharing, and startup metrics
+
+- Refresh both event lists at the next event deadline. Keep indexes for both time sort directions. Use Firestore's clock to close new attendance and approvals three hours after the start. Hosts can still decline a pending request.
+- Change location sharing and delete the live location in one write batch. Reject stale publishes after sealing and in Firestore when sharing is off. Friends keep their document listeners active so new locations arrive when sharing resumes. Existing profiles without a sharing setting keep the previous default.
+- Show a gathering's linked chat to members of that chat. Someone who joins the gathering after chat creation can see the gathering, while existing chat membership stays fixed.
+- Mark Expo Observe startup interactive when onboarding or sign-in has rendered, or when the signed-in map has its profile. The root layout can render before auth restoration has finished.

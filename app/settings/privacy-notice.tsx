@@ -20,7 +20,7 @@ export default function PrivacyNoticeScreen() {
   return (
     <SettingsDetailLayout
       title="Privacy Notice"
-      subtitle="What us stores, who can see it, and your rights. Last updated 28 November 2026."
+      subtitle="What us stores, who can see it, and your rights. Last updated 6 December 2026."
     >
       <Section title="Who is responsible">
         {`us is a nonprofit project run by Pål Schakonat, Malmö, Sweden. Questions or requests: ${SUPPORT_EMAIL}.`}
@@ -30,8 +30,12 @@ export default function PrivacyNoticeScreen() {
         {'Your account (sign-in email for tester accounts, display name, handle, bio, and a profile photo if you add one), your spots (the places you define — visible only to you), your messages and group chats, your friend connections and requests, and gatherings you create or join.'}
       </Section>
 
+      <Section title="Scheduled events">
+        {'We store the title, details, start time, any map location you add, invitations, and attendance. Signed-in users can see visible events. For invisible events, the event is visible to the organizer and invitees. Each attendance record is visible to the attendee and organizer. Scheduled event data is stored in Firebase without end-to-end encryption and can be accessed by project administrators.'}
+      </Section>
+
       <Section title="Location — the important part">
-        {'Your position is shared ONLY while you are inside one of your own active spots, and only with your friends. In transit you are invisible: the location record is deleted, not hidden. Ghost mode turns everything off instantly. Friends who see you also see the name of the spot you are at. The app ignores a location record after 24 hours, and deletes it the next time you open the app outside your spots, or sign out.'}
+        {'Your position is shared only while you are inside one of your own active spots, and only with your friends. The app removes your live location when you leave a spot. Ghost mode turns off live location sharing. The app removes your live location from Firebase when the setting syncs. Event locations you added stay with their events. Friends who see you also see the name of your spot. The app ignores a location record after 24 hours, and deletes it the next time you open the app outside your spots, or sign out.'}
       </Section>
 
       <Section title="Encryption">
@@ -39,7 +43,11 @@ export default function PrivacyNoticeScreen() {
       </Section>
 
       <Section title="Where it lives">
-        {'Data is stored in Google Firebase (Google Cloud). Google acts as our processor and may process data in the US under the EU–US Data Privacy Framework and Standard Contractual Clauses. If the app crashes, tester builds send a technical crash report (error and device details — never your location or messages) to Sentry, our error-monitoring processor. The map loads its picture tiles from OpenStreetMap, so its servers see your IP address and which part of the map you are viewing, but not who you are. Searching for an address on Android uses your phone’s own geocoder, which sends the address text to Google. We run no ads, no tracking, no analytics profiles, and we never sell data.'}
+        {'Data is stored in Google Firebase (Google Cloud). Google acts as our processor and may process data in the US under the EU–US Data Privacy Framework and Standard Contractual Clauses. If the app crashes, tester builds send a technical crash report (error and device details — never your location or messages) to Sentry, our error-monitoring processor. The map loads its picture tiles from OpenStreetMap, so its servers see your IP address and which part of the map you are viewing, but not who you are. Searching for an address on Android uses your phone’s own geocoder, which sends the address text to Google. We run no ads and we never sell data.'}
+      </Section>
+
+      <Section title="Performance diagnostics">
+        {'Expo Observe sends performance diagnostics to Expo so project maintainers can measure startup time and investigate slow launches. Diagnostics can include app and device details, screen names, battery and network conditions, summaries of startup requests, and technical errors. Debug builds also send diagnostics during testing.'}
       </Section>
 
       <Section title="Your rights">

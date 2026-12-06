@@ -5,7 +5,7 @@
 > (e.g. Firebase Hosting) before the Play listing; the same page can carry the
 > account-deletion request flow Play requires.
 
-_Last updated: 28 November 2026_
+_Last updated: 6 December 2026_
 
 ## Who is responsible
 
@@ -20,6 +20,7 @@ Contact for anything in this notice: **pal.schakonat@gmail.com**.
 - **Messages**: your chats and group chats.
 - **Connections**: your friends and friend requests.
 - **Gatherings**: pins you create or join, and who is invited.
+- **Scheduled events**: title, details, start time, any map location you add, invitations, and attendance. Signed-in users can see visible events. For invisible events, the event is visible to the organizer and invitees. Each attendance record is visible to the attendee and organizer.
 
 ## Location — the important part
 
@@ -27,7 +28,7 @@ Contact for anything in this notice: **pal.schakonat@gmail.com**.
   spots**, and **only with your friends**.
 - In transit you are invisible — the location record is **deleted**, not
   hidden.
-- **Ghost mode** turns all location sharing off instantly.
+- **Ghost mode** turns off live location sharing. The app removes your live location from Firebase when the setting syncs. Event locations you added stay with their events.
 - Friends who can see you also see the **name of the spot** you are at.
 - The app ignores a location record after **24 hours**, and deletes it the next time you open the app outside your spots, or sign out.
 
@@ -41,6 +42,7 @@ phone, old messages and spots **cannot be recovered**.
 
 We can still see what the service needs to work: your display name, handle,
 bio and profile photo, who is friends and in which chat, and when things happen (not what was said).
+Scheduled event data, including any map location you add, is stored in Firebase without end-to-end encryption and can be accessed by project administrators.
 The encryption has not been independently audited yet.
 
 ## Where it lives
@@ -54,13 +56,14 @@ If the app crashes, tester builds send a technical crash report (error and
 device details — never your location or messages) to **Sentry**, our
 error-monitoring processor.
 
+**Expo Observe** sends performance diagnostics to Expo so project maintainers can measure startup time and investigate slow launches. Diagnostics can include app and device details, screen names, battery and network conditions, summaries of startup requests, and technical errors. Debug builds also send diagnostics during testing.
+
 The map loads its picture tiles from **OpenStreetMap**, so its servers see your
 IP address and which part of the map you are viewing, but not who you are.
 Searching for an address on Android uses your phone's own geocoder, which sends
 the address text to **Google**.
 
-We run **no ads, no tracking, no analytics profiles**, and we never sell
-data.
+We run **no ads** and we never sell data.
 
 ## Your rights (GDPR)
 

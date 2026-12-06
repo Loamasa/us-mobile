@@ -1,18 +1,19 @@
 # Dependency audit
 
-> Last check 2026-11-28 (after Expo 58.1). Live list: `npm audit`. Old detail in git history.
+> Last checked 2026-12-06. Run `npm audit` and `npm audit --omit=dev` to refresh these counts.
 
-**17 affected entries, all moderate, from 3 advisories.** All in dev / CLI / build tools, not app code.
-`npm audit fix` only offers major downgrades (`expo` 52, `firebase-tools` 13, `@sentry/react-native` 8.20).
-Never `npm audit fix --force` — it proposes breaking downgrades.
+**62 affected dependency entries** in the full tree (57 moderate, 5 high). With dev dependencies omitted, npm reports 42 moderate entries and zero high. npm also counts packages that depend on an affected package, so these numbers are counts of tree entries.
 
 ## Open
 
 | Path | Advisory | What to do |
 | --- | --- | --- |
-| Firebase CLI → Pub/Sub → OpenTelemetry Core | Moderate: [GHSA-8988-4f7v-96qf](https://github.com/advisories/GHSA-8988-4f7v-96qf) | CLI telemetry only. Wait for upstream. |
-| Expo fingerprint, archiver, rimraf, Sentry build plugin → glob 9–14.0.1 | Moderate: [GHSA-3g3m-2fjr-6pw4](https://github.com/advisories/GHSA-3g3m-2fjr-6pw4) | Build-time file search only. Wait for upstream. |
-| glob → minimatch 7–11.0.0 | Moderate: [GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249) | Build-time patterns we write ourselves. Wait for upstream. |
+| Firebase CLI and its build tooling → `tar` 7.5.24 | High, including [GHSA-7c32-79xj-j3jp](https://github.com/advisories/GHSA-7c32-79xj-j3jp) | Latest Firebase CLI tested in the registry (`15.38.1`) still requires `tar` 7. Track an upstream release that accepts a patched version. Verify emulator startup and Firebase commands before adopting it. |
+| Firebase CLI → Pub/Sub 5 → OpenTelemetry Core 1.30.1 | Moderate: [GHSA-8988-4f7v-96qf](https://github.com/advisories/GHSA-8988-4f7v-96qf) | Track a Firebase CLI update that resolves a patched OpenTelemetry release. |
+| Expo and Sentry build tooling → `glob` | Moderate: [GHSA-3g3m-2fjr-6pw4](https://github.com/advisories/GHSA-3g3m-2fjr-6pw4), [GHSA-qxr8-q827-836c](https://github.com/advisories/GHSA-qxr8-q827-836c), [GHSA-c6wh-w8c3-cv3g](https://github.com/advisories/GHSA-c6wh-w8c3-cv3g) | Track compatible Expo SDK and Sentry updates. Rerun both bundle exports and Expo compatibility checks when upgrading. |
+| `glob` → `minimatch` | Moderate: [GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249), [GHSA-c859-jr93-m5j4](https://github.com/advisories/GHSA-c859-jr93-m5j4) | Track patched versions through the owning packages. |
+
+A dry run of `npm audit fix --dry-run --ignore-scripts` still reported a high advisory. The lockfile is unchanged. Recheck Android's runtime fingerprint after any dependency upgrade.
 
 ## Overrides in `package.json`
 
