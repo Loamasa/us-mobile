@@ -44,9 +44,9 @@ Pick next based on what M1 teach us. Order not fixed.
 | # | Milestone | Idea |
 |---|-----------|------|
 | Next | In-app invites (first after M1) | Invite button (share sheet), invite codes + self-registration, `us://add/<handle>` deep link. Details: [in-app invites](docs/invites-and-distribution.md#in-app-invites--what-a-real-feature-would-be-after-m1) |
-| M2 | Map on phone | Real native map instead of the OSM shim: MapLibre + OpenFreeMap (ready on `main`, free, no key) or Google Maps (restrict key + billing first). Markers + foreground location on a real device |
-| M3 | Ambient presence | Background location (add back `expo-task-manager` + permission), push notifications, battery check |
-| M4 | Safe enough to share wider | Outside security review, forward secrecy, Sentry, server-side expiry (needs paid plan) |
+| M2 | Map on phone | Real native map instead of the OSM shim: MapLibre reading map files stored on the phone, like Organic Maps, so browsing the map sends no requests. Malmö ships inside the APK; other regions later ([decision](docs/decisions.md)). Markers + foreground location on a real device |
+| M3 | Ambient presence | Background location (add back `expo-task-manager` + permission), push notifications for messages ([decision](docs/decisions.md)), battery check |
+| M4 | Safe enough to share wider | Outside security review, forward secrecy, opt-in crash reports ([decision](docs/decisions.md)), server-side expiry (needs paid plan) |
 | M5 | Public path | Phone auth (native SDK), App Check, Play Store location review |
 
 Feature ideas beyond prototype: [FEATURES.md](FEATURES.md).

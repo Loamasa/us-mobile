@@ -10,9 +10,9 @@ import { publishPublicKey } from '@/lib/firestore';
 import ErrorBoundary from '@/components/ErrorBoundary';
 import '../global.css';
 
-// Crash reporting for tester builds. Everything no-ops without a DSN — set
-// EXPO_PUBLIC_SENTRY_DSN as an EAS env var once the Sentry project exists
-// (docs/tester-distribution.md). Dev sessions stay local either way.
+// Crash reporting. Everything no-ops without a DSN. Keep
+// EXPO_PUBLIC_SENTRY_DSN unset until a "Send crash reports" opt-in switch
+// exists (docs/decisions.md, 2026-12-14). Dev sessions stay local either way.
 const SENTRY_DSN = process.env.EXPO_PUBLIC_SENTRY_DSN;
 if (SENTRY_DSN) {
   Sentry.init({

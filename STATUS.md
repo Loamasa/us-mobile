@@ -33,10 +33,10 @@ NativeWind 4.2.7 + Tailwind 3 · Firebase JS SDK 12. Android only.
 1. **Use tester APK `2e88bce6` for the phone smoke test in step 2.** The current Firestore rules are deployed. APK `c15413c4` uses the previous runtime, so it cannot receive updates generated from the current fingerprint. See [README commands](README.md#commands). The new rules require a profile to own its handle and restrict new chats to friends.
 2. **Testing round** (PLAN M1 steps 6–7): one friend has had the APK since 2026-11-28. Ask how it went. Smoke-test on your own phone with `tester19`/`tester20` (so far only emulators). Then invite more: `node src/dev/testerInvites.js --link <direct .apk link> --handle <you> --skip tester19,tester20`. Other ways: [docs/invites-and-distribution.md](docs/invites-and-distribution.md).
 3. Review `docs/privacy-notice.md` + confirm who is named as responsible and `SUPPORT_EMAIL` (now `pal.schakonat@gmail.com` in `src/config/constants.ts`).
-4. Later: Sentry project → `EXPO_PUBLIC_SENTRY_DSN` as EAS env var (no EAS env vars set yet). Paid plan → server-side expiry (TTL) on `locations.expireAt`, `broadcasts.expiresAt`. Before any switch to Google Maps, follow [docs/maps-key-hardening.md](docs/maps-key-hardening.md).
+4. Later: Paid plan → server-side expiry (TTL) on `locations.expireAt`, `broadcasts.expiresAt`.
 
 ## Open — code items (not M1)
-1. Android map is the OpenStreetMap shim (`src/dev/fakeMaps.tsx`, via `metro.config.js`), checked on the emulator only. A real native map (MapLibre on `main`, or Google Maps) is M2.
+1. Android map is the OpenStreetMap shim (`src/dev/fakeMaps.tsx`, via `metro.config.js`), checked on the emulator only. It fetches tiles from `tile.openstreetmap.org` on every pan. M2 replaces it with offline map files ([decision](docs/decisions.md)).
 2. Background location not built.
 3. Push notifications not built: unread dot only shows with app open.
 4. Minor: `provisionTesters.js` writes `avatarUrl: ''` (type `string | null`); dev fixture password `test123456` in the JS bundle (`src/dev/devAccounts.ts`, `app/_layout.tsx`); inline `style={}` in 26 screens and components, not only chat (CLAUDE.md asks for `className`).

@@ -50,9 +50,8 @@ processor. Data may be processed in the United States under the **EU–US Data
 Privacy Framework** and **Standard Contractual Clauses** (Google Cloud Data
 Processing Terms).
 
-If the app crashes, tester builds send a technical crash report (error and
-device details — never your location or messages) to **Sentry**, our
-error-monitoring processor.
+The app sends no crash reports. If a later version offers them, they stay off
+until you turn them on in Settings.
 
 We run **no ads, no tracking, no analytics profiles**, and we never sell
 data.
