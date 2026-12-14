@@ -5,6 +5,10 @@
 
 ## Last Updated
 
+2026-12-14 — Dropped Expo Observe (package, plugin, calls, privacy notice text). Native change: the next tester APK gets a new runtime. Restored the profile-photo recovery that was removed locally without a recorded reason. Deleted the old Codex smoke-test folder and its worktree.
+
+2026-12-14 — Merged the 2026-12-04..06 remote work into local `fel/phase1` and pushed `6e66b10` to `origin` and `dev`. Typecheck and 81 unit tests pass. M1 closed, M2 (offline Malmö map) planned in PLAN.md. Decisions recorded: privacy promise, offline map files, push for messages, crash reports off.
+
 2026-12-06 — Expo Observe measures startup when onboarding, sign-in, or the signed-in map is usable. Both privacy notices describe Observe and scheduled event data. Debug builds also send diagnostics for testing. A new APK build and Observe dashboard verification are pending.
 
 2026-12-06 — All six production event indexes are ready, and both ordered queries returned HTTP 200. Events move to Past as their three-hour window ends. Ghost Mode changes the profile and clears the location in one write batch. Gathering chat opens only for chat members. Typecheck, 81 unit tests, 39 Firestore rules tests, Expo compatibility, and Android and web bundle exports passed. The browser test verified the Upcoming to Past transition against local emulators.
@@ -32,7 +36,7 @@
 2026-11-30 — Open items re-checked against the code and backend; done items moved out.
 
 ## Now
-**Milestone 1 — Friends chat.** One friend has had tester APK `c15413c4` since 2026-11-28. First smoke-test the new APK on a phone, then ask for their feedback and invite more friends.
+**Milestone 2 — Offline map on the phone** ([PLAN](PLAN.md)). Next: the one-day MapLibre + Malmö file spike. M1 is closed. Build a new tester APK from the current `fel/phase1` before inviting more friends: it carries profile photos and a new runtime.
 
 ## Stack
 Expo SDK 58 Â· React Native 0.88 Â· React 19.3 Â· TypeScript 6 Â· Maps 1.29.11 Â·

@@ -12,6 +12,18 @@ Format:
 - Replaces: <older entry, if any>
 ```
 
+## 2026-12-14 — Drop Expo Observe
+- Decision: remove Expo Observe (`expo-observe`) from the app: the package, the `app.json` plugin, `ObserveRoot`, and the `markInteractive` calls in the root layout, `AuthLayout` and the map screen. Both privacy notices drop the "Performance diagnostics" text. The in-app notice also now says the app sends no crash reports, matching the document version.
+- Why: it sends startup metrics, device details and screen names to Expo for every user. That breaks the 2026-12-14 privacy promise (no tracking or analytics SDKs).
+- Rejected: keeping it (breaks the promise); opt-in like crash reports (startup timing is not worth a Settings switch now).
+- Replaces: the Expo Observe part of "2026-12-06 — Event deadlines, location sharing, and startup metrics".
+
+## 2026-12-14 — Close M1 and start M2 (offline map)
+- Decision: M1 (friends chat) is closed. Testing with friends was good enough. M2, the offline Malmö map, is the current milestone. The owner builds a new tester APK with profile photos before sending it out.
+- Why: the owner judged chat ready after real use with friends.
+- Rejected: finishing every M1 "done when" item first (one week without a crash, 3+ friends signed in); in-app invites first (PLAN listed them as next after M1).
+- Replaces: none. The M1 plan is in `docs/archive/2026-12-14-m1-friends-chat.md`.
+
 ## 2026-12-14 — Crash reports off for M1, opt-in later
 - Decision: keep `EXPO_PUBLIC_SENTRY_DSN` unset for M1, so the app sends no crash reports. Testers report problems themselves. Before any wider release, add a "Send crash reports" switch in Settings, off by default, and start Sentry only when it is on. Or remove Sentry. Later, the same code can point at a self-hosted GlitchTip server, so reports never reach a third party.
 - Why: crash reports go to a third party, which breaks the privacy promise unless the user chooses them.
