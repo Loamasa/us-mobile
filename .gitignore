@@ -68,3 +68,7 @@ testers-invites*.html
 
 # projectmem tool data: local only, see docs/decisions.md
 .projectmem/
+
+# Android Studio local state
+.idea/caches/
+.idea/deviceManager.xml
