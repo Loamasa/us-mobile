@@ -18,7 +18,7 @@ interface BroadcastCardProps {
   mode: BroadcastCardMode;
   busy?: boolean;
   onClose: () => void;
-  onOpenChat: (broadcast: Broadcast) => void;
+  onOpenChat?: (broadcast: Broadcast) => void;
   onAccept: (broadcast: Broadcast) => void;
   onDecline: (broadcast: Broadcast) => void;
   onEnd: (broadcast: Broadcast) => void;
@@ -304,7 +304,7 @@ export default function BroadcastCard({
         ) : mode === 'MEMBER' ? (
           <>
             {/* A solo gathering has no crew to chat with. */}
-            {memberIds.length >= 2 && (isCreator || !!broadcast.chatId) && (
+            {memberIds.length >= 2 && onOpenChat && (
               <TouchableOpacity
                 activeOpacity={0.85}
                 disabled={busy}
@@ -325,6 +325,11 @@ export default function BroadcastCard({
                   Open Group Chat
                 </Text>
               </TouchableOpacity>
+            )}
+            {broadcast.chatId && !onOpenChat && (
+              <Text style={{ color: COLORS.fog, fontSize: 12 }}>
+                Only members of the linked chat can open it.
+              </Text>
             )}
             {isCreator && (
               <TouchableOpacity

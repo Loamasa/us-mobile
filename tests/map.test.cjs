@@ -2,6 +2,26 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { projectMapEntities } = require('../.expo/test-build/features/map/mapProjection.js');
 const { buildGroupPins } = require('../.expo/test-build/features/map/groupPins.js');
+const { default: eventPins, EVENT_PIN_GRACE_MS } = require('../.expo/test-build/features/events/eventPins.js');
+const { indexes } = require('../firestore.indexes.json');
+
+test('event discovery indexes cover all visibility filters in both time directions', () => {
+  for (const [fieldPath, mode] of [
+    ['visible', { order: 'ASCENDING' }],
+    ['creatorId', { order: 'ASCENDING' }],
+    ['invitedIds', { arrayConfig: 'CONTAINS' }],
+  ]) {
+    for (const order of ['ASCENDING', 'DESCENDING']) {
+      assert.ok(indexes.some((index) => index.collectionGroup === 'events'
+        && index.queryScope === 'COLLECTION'
+        && index.fields.length === 2
+        && index.fields[0].fieldPath === fieldPath
+        && Object.entries(mode).every(([key, value]) => index.fields[0][key] === value)
+        && index.fields[1].fieldPath === 'startsAt' && index.fields[1].order === order),
+      `Missing ${fieldPath} with startsAt ${order}`);
+    }
+  }
+});
 const presence = (lat, lng = 13, signal = null) => ({
   location: { lat, lng },
   profile: { displayName: 'Friend', avatarUrl: null, currentSignal: signal },
@@ -95,4 +115,13 @@ test('projection and reconciliation leave their inputs untouched', () => {
   assert.equal(JSON.stringify(locations), before);
   assert.equal(JSON.stringify(raw), rawBefore);
   assert.equal(JSON.stringify(chats), chatsBefore);
+});
+
+test('event pins keep only located events that have not ended', () => {
+  const now = Date.now();
+  const at = (offset, location) => ({ id: String(offset), location, startsAt: { toMillis: () => now + offset } });
+  const spot = { latitude: 55.6, longitude: 13 };
+  const kept = [at(3600_000, spot), at(-EVENT_PIN_GRACE_MS + 1000, spot)];
+  const dropped = [at(3600_000), at(-EVENT_PIN_GRACE_MS - 1000, spot)];
+  assert.deepEqual(eventPins([...kept, ...dropped], now), kept);
 });

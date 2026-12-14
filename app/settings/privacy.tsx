@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { View, Switch, ActivityIndicator } from 'react-native';
+import { Alert, View, Switch, ActivityIndicator } from 'react-native';
 import { onAuthStateChanged } from 'firebase/auth';
 import { doc, updateDoc } from 'firebase/firestore';
 import { auth, db } from '@/config/firebase';
-import { onUserProfile, deleteLocation } from '@/lib/firestore';
+import { onUserProfile, setLocationSharing } from '@/lib/firestore';
+import errorMessage from '@/lib/errorMessage';
 import { COLORS } from '@/config/constants';
 import type { UserProfile, UserSettings } from '@/types';
 import SettingsDetailLayout from '@/components/settings/SettingsDetailLayout';
@@ -26,10 +27,11 @@ export default function PrivacySettingsScreen() {
 
   const update = async (key: keyof UserSettings, value: boolean) => {
     if (!userId) return;
-    await updateDoc(doc(db, 'users', userId), { [`settings.${key}`]: value });
-    // Turning off global sharing = ghost mode → drop the live location doc.
-    if (key === 'globalLocationSharing' && !value) {
-      await deleteLocation(userId);
+    try {
+      if (key === 'globalLocationSharing') await setLocationSharing(userId, value);
+      else await updateDoc(doc(db, 'users', userId), { [`settings.${key}`]: value });
+    } catch (error) {
+      Alert.alert('Could not update privacy settings', errorMessage(error, 'Check your connection and try again.'));
     }
   };
 

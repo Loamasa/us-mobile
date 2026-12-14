@@ -32,7 +32,7 @@ Format:
 - Web: `metro.config.js` gives web the same OSM shim, so web keeps fetching OSM tiles until it gets its own PMTiles map.
 - Why: today every pan or zoom tells `tile.openstreetmap.org` which area the user looks at, with their IP address. That leaks rough location, uses mobile data, and fails offline.
 - Rejected: hosted tiles such as OpenFreeMap (same leak, to another company); Google Maps (same leak, plus an API key and billing); MapLibre offline packs (they need a running tile server to download from, while a PMTiles file is one static file any static host can serve); embedding Organic Maps (native C++ app with no React Native SDK, and its `.mwm` map files have a separate non-free licence).
-- Replaces: the M2 idea in PLAN.md of MapLibre + OpenFreeMap or Google Maps.
+- Replaces: the M2 idea in PLAN.md of MapLibre + OpenFreeMap or Google Maps, and the release-map part of "2026-12-04 — Keep the OpenStreetMap shim for beta" (Google Maps for the release candidate).
 
 ## 2026-12-14 — Push notifications for messages
 - Decision: push notifications for new messages, in M3. They are off until the user allows them. The first version shows only "New message", with no sender or text. A Cloud Function on new message docs sends them through FCM.
@@ -77,3 +77,35 @@ Format:
 - Why: the owner wants to know who joins. New testers get tester accounts until invite sign-up (own username, approval, one-use invite links) exists.
 - Rejected: deleting the guest code (it may come back); keeping guests open until invites ship.
 - Replaces: the 2026-11-27 choice to offer guests on the sign-in screen. Sign-up stays open in Firebase, because existing guests need it.
+
+## 2026-12-04 — Keep the OpenStreetMap shim for beta
+
+- Use the existing OpenStreetMap shim on Android and web. Keep one map configuration on the main development line.
+- The tester APK already uses this shim. MapLibre is available in Git history if needed again. Plan Google Maps for the release candidate after key and billing setup.
+
+## 2026-12-04 — Scheduled events have separate visibility and admission
+
+- Put scheduled events in the Events tab. Firestore rules allow any signed-in user to read visible events. Invisible events are readable by the organizer and invitees.
+- Keep attendance per account. Open events accept joins immediately. Private events require the organizer to answer each request.
+- Keep encrypted map gatherings intact. Their recipients are set at creation, which does not fit an event that admits new people later.
+
+## 2026-12-05 — Events get an optional map location
+
+- An event may carry a `location` (`latitude`, `longitude`). The host sets it in the Create event form, either by searching an address (`searchPlace`) or by tapping a map picker. Events without a location stay list-only.
+- The Map tab shows a pin for each readable event that has a location, from its start until 3 hours after. Pins follow the event's existing visibility rules, so invisible events show only to the host and invitees.
+- Location is stored as plain coordinates, like the rest of the event. Rules validate the range and refuse extra keys.
+- Rejected: reusing encrypted map gatherings (recipients are fixed at creation, see the 2026-12-04 entry). Rejected: pick-on-map via the Map tab, which would need draft state to survive a tab switch. The picker is a map inside a modal instead.
+
+## 2026-12-06 — Audit fixes: events window, shared listeners, fresh fixes
+
+- The Events tab has two lists. Upcoming = starts later or started less than 3 hours ago (same window as the map pin), soonest first. Past = older, newest first, shown only after "Show past events". Each list loads 25 and "Show more" adds 25, so there is no fixed cap. Past events have no Join button. The map reads the same Upcoming list (100). This needs three composite indexes on `startsAt` (`firestore.indexes.json`) and they must be deployed before the app update. Hosts can cancel an event (rules `delete`). Attendance records stay behind, unreadable. Rejected: filtering on the phone only (still downloads every event ever made).
+- `useFriendLocations` shares one set of listeners per user across the map tab, chats tab and chat screen. Rejected: a React provider in the layout (more wiring for the same effect).
+- Location publishing uses only fixes this session received, plus one fresh `getCurrentPositionAsync` at start. Rejected: `getLastKnownPositionAsync` with a `maxAge` (a stationary user would stop sending the 60 s heartbeat and friends would see them dimmed).
+- Friend-request and gathering create rules list their fields. Gatherings start with the creator as only member, so nobody is added without accepting.
+
+## 2026-12-06 — Event deadlines, location sharing, and startup metrics
+
+- Refresh both event lists at the next event deadline. Keep indexes for both time sort directions. Use Firestore's clock to close new attendance and approvals three hours after the start. Hosts can still decline a pending request.
+- Change location sharing and delete the live location in one write batch. Reject stale publishes after sealing and in Firestore when sharing is off. Friends keep their document listeners active so new locations arrive when sharing resumes. Existing profiles without a sharing setting keep the previous default.
+- Show a gathering's linked chat to members of that chat. Someone who joins the gathering after chat creation can see the gathering, while existing chat membership stays fixed.
+- Mark Expo Observe startup interactive when onboarding or sign-in has rendered, or when the signed-in map has its profile. The root layout can render before auth restoration has finished.

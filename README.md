@@ -7,6 +7,15 @@ Nonprofit.
 **Now working on:** Milestone 1 — friends install APK and chat. See **[PLAN.md](PLAN.md)**.
 State today: [STATUS.md](STATUS.md).
 
+## Events
+
+Open the Events tab to create an event with a name, start time, and optional details.
+
+- Open events let anyone who can see them join. For private events, the organizer approves each join request.
+- Visible events appear for anyone signed in. Invisible events appear only for the organizer and the @handles entered at creation.
+
+Events use Firestore access controls. Event details are readable by project administrators. Existing encrypted map gatherings still work as before.
+
 ## Commands
 
 All commands from repo root. Windows: open `Dev-Terminal.cmd` first (picks Node 22 + Java 21),

@@ -100,15 +100,37 @@ Object.assign(stubs, {
     },
   },
   '@/config/firebase': { auth, db: {} },
-  '@/config/constants': {},
+  '@/config/constants': { LOCATION_TTL_MS: 86_400_000 },
   '@/features/e2ee/envelope': require('../.expo/test-build/features/e2ee/envelope.js'),
   '@/features/e2ee/keystore': require('../.expo/test-build/features/e2ee/keystore.js'),
 });
 const { generateKeyPair, open, seal } = require('../.expo/test-build/features/e2ee/envelope.js');
 const { acceptChangedKey, isPinnedKey, isTrustedKey, resolveKeys } =
   require('../.expo/test-build/features/e2ee/keystore.js');
-const { onChats, onMessages, onLocation, onUserProfile, getOrCreateGroupChat } =
+const { onChats, onMessages, onLocation, onUserProfile, getOrCreateGroupChat, updateLocation } =
   require('../.expo/test-build/lib/firestore.js');
+
+test('a location sealed after sharing was disabled is discarded before writing', async () => {
+  let releaseKey;
+  let sharing = true;
+  const getSecret = secureStore.getItemAsync;
+  secureStore.getItemAsync = () => new Promise((resolve) => { releaseKey = resolve; });
+  const count = writes.length;
+  try {
+    const pending = updateLocation('paused-location', { lat: 55.6, lng: 13 }, {}, () => sharing);
+    sharing = false;
+    releaseKey('aa'.repeat(32));
+    await pending;
+    assert.equal(writes.length, count);
+    sharing = true;
+    await updateLocation('paused-location', { lat: 55.6, lng: 13 }, {}, () => sharing);
+    assert.equal(writes.length, count + 1);
+    assert.equal(writes.at(-1).id, 'paused-location');
+  } finally {
+    secureStore.getItemAsync = getSecret;
+    writes.length = count;
+  }
+});
 
 const toWire = (e) => ({
   v: 1,

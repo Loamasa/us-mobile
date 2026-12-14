@@ -11,28 +11,9 @@ import {
 } from '@/lib/firestore';
 import { toHex } from '@/features/e2ee/envelope';
 import { useChatKeys } from '@/features/e2ee/useChatKeys';
-import { haversineDistance } from '@/utils/distance';
-import { isSpotActiveNow } from '@/features/spots/spotSchedule';
+import findContainingSpot from '@/features/spots/findContainingSpot';
 import { MAP_DEFAULTS } from '@/config/constants';
 import type { UserSpot } from '@/types';
-
-function findContainingSpot(
-  lat: number,
-  lng: number,
-  spots: UserSpot[]
-): UserSpot | null {
-  for (const spot of spots) {
-    if (!isSpotActiveNow(spot)) continue;
-    const dist = haversineDistance(
-      lat,
-      lng,
-      spot.location.latitude,
-      spot.location.longitude
-    );
-    if (dist <= spot.radius) return spot;
-  }
-  return null;
-}
 
 /**
  * Watches the user's position and writes it to Firestore ONLY when the
@@ -49,10 +30,9 @@ export function useLocationTracking() {
   const isStartingRef = useRef(false);
   const reevaluateRef = useRef<() => void>(() => {});
   const spotsRef = useRef<UserSpot[]>([]);
-  // Starts true: a previous session may have died while a location doc was
-  // published (app killed inside a spot). The first out-of-spot fix after a
-  // cold start must delete that stale doc; deleting a missing doc is a no-op.
-  const lastPublishedRef = useRef<boolean>(true);
+  // The newest fix this session received. The OS "last known" position can be
+  // hours old, so it is never published as if it were current.
+  const lastFixRef = useRef<{ latitude: number; longitude: number } | null>(null);
   const [userId, setUserId] = useState<string | null>(
     auth.currentUser?.uid ?? null
   );
@@ -87,15 +67,32 @@ export function useLocationTracking() {
     if (!userId) return;
 
     let disposed = false;
+    let watchVersion = 0;
+    let writeVersion = 0;
+    // A previous session may have left a location document behind.
+    let mayHaveLocation = true;
     let profileUnsubscribe: (() => void) | null = null;
     let spotsUnsubscribe: (() => void) | null = null;
 
+    const clearPublishedLocation = async () => {
+      if (!mayHaveLocation) return;
+      mayHaveLocation = false;
+      try {
+        await deleteLocation(userId);
+      } catch (error) {
+        mayHaveLocation = true;
+        console.warn('[location] could not clear location:', error);
+      }
+    };
+
     const publishIfInSpot = async (latitude: number, longitude: number) => {
-      if (!isTrackingRef.current) return;
+      if (disposed || !isTrackingRef.current) return;
+      const version = ++writeVersion;
       const spot = findContainingSpot(latitude, longitude, spotsRef.current);
 
       try {
         if (spot) {
+          mayHaveLocation = true;
           await updateLocation(
             userId,
             {
@@ -112,16 +109,21 @@ export function useLocationTracking() {
                 radius: spot.radius,
               },
             },
-            recipientsRef.current
+            recipientsRef.current,
+            () => !disposed && isTrackingRef.current && version === writeVersion,
           );
-          lastPublishedRef.current = true;
-        } else if (lastPublishedRef.current) {
-          await deleteLocation(userId);
-          lastPublishedRef.current = false;
+        } else {
+          await clearPublishedLocation();
         }
       } catch (e) {
         console.warn('[location] publish failed:', e);
       }
+    };
+
+    const onFix = (latitude: number, longitude: number) => {
+      if (disposed || !isTrackingRef.current) return;
+      lastFixRef.current = { latitude, longitude };
+      publishIfInSpot(latitude, longitude);
     };
 
     const startTracking = async () => {
@@ -130,33 +132,48 @@ export function useLocationTracking() {
       if (subscriptionRef.current || isStartingRef.current) return;
       isStartingRef.current = true;
       isTrackingRef.current = true;
+      const version = ++watchVersion;
+      const isCurrent = () => !disposed && isTrackingRef.current && version === watchVersion;
       try {
         const { status } = await Location.requestForegroundPermissionsAsync();
-        if (status !== 'granted' || disposed || !isTrackingRef.current) return;
+        if (status !== 'granted' || !isCurrent()) return;
 
         const subscription = await Location.watchPositionAsync(
           {
             accuracy: Location.Accuracy.Balanced,
             distanceInterval: MAP_DEFAULTS.locationDistanceInterval,
           },
-          (loc) => publishIfInSpot(loc.coords.latitude, loc.coords.longitude)
+          (loc) => { if (isCurrent()) onFix(loc.coords.latitude, loc.coords.longitude); }
         );
         // Ghost mode or sign-out happened while it was starting.
-        if (disposed || !isTrackingRef.current) subscription.remove();
-        else subscriptionRef.current = subscription;
+        if (!isCurrent()) {
+          subscription.remove();
+        } else {
+          subscriptionRef.current = subscription;
+          // A watcher with a distance filter can stay silent until you move, so
+          // ask for one fresh fix to start from.
+          Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced })
+            .then((loc) => {
+              if (isCurrent() && !lastFixRef.current) onFix(loc.coords.latitude, loc.coords.longitude);
+            })
+            .catch(() => {});
+        }
+      } catch (error) {
+        if (isCurrent()) console.warn('[location] could not start tracking:', error);
       } finally {
-        isStartingRef.current = false;
+        if (!disposed && version === watchVersion) isStartingRef.current = false;
       }
     };
 
-    const stopTracking = async () => {
+    const stopTracking = () => {
+      watchVersion++;
+      writeVersion++;
+      isStartingRef.current = false;
       isTrackingRef.current = false;
+      lastFixRef.current = null;
       subscriptionRef.current?.remove();
       subscriptionRef.current = null;
-      if (lastPublishedRef.current) {
-        await deleteLocation(userId);
-        lastPublishedRef.current = false;
-      }
+      void clearPublishedLocation();
     };
 
     profileUnsubscribe = onUserProfile(userId, (profile) => {
@@ -168,11 +185,10 @@ export function useLocationTracking() {
       }
     });
 
-    const reevaluateAtLastPosition = async () => {
-      if (!subscriptionRef.current || !isTrackingRef.current) return;
-      const current = await Location.getLastKnownPositionAsync();
-      if (current) {
-        publishIfInSpot(current.coords.latitude, current.coords.longitude);
+    const reevaluateAtLastPosition = () => {
+      const fix = lastFixRef.current;
+      if (fix && subscriptionRef.current && isTrackingRef.current) {
+        publishIfInSpot(fix.latitude, fix.longitude);
       }
     };
 
@@ -192,11 +208,14 @@ export function useLocationTracking() {
     return () => {
       disposed = true;
       reevaluateRef.current = () => {};
+      lastFixRef.current = null;
+      spotsRef.current = [];
       clearInterval(scheduleTick);
       profileUnsubscribe?.();
       spotsUnsubscribe?.();
       subscriptionRef.current?.remove();
       subscriptionRef.current = null;
+      isStartingRef.current = false;
       isTrackingRef.current = false;
     };
   }, [userId]);

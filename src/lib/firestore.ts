@@ -619,10 +619,13 @@ type SealedLocation = Omit<LocationPresence, 'userId' | 'updatedAt' | 'expireAt'
 export async function updateLocation(
   userId: string,
   data: SealedLocation,
-  recipients: Record<string, Uint8Array>
+  recipients: Record<string, Uint8Array>,
+  canPublish: () => boolean,
 ): Promise<void> {
+  const envelope = await sealValue(data, `location:${userId}`, userId, recipients);
+  if (!canPublish()) return;
   await setDoc(doc(db, 'locations', userId), {
-    envelope: await sealValue(data, `location:${userId}`, userId, recipients),
+    envelope,
     updatedAt: serverTimestamp(),
     // Readers ignore the doc after this. A Firestore TTL policy on this field
     // would also delete it, once the project is on a paid plan. Client clock is
@@ -633,6 +636,13 @@ export async function updateLocation(
 
 export async function deleteLocation(userId: string): Promise<void> {
   await deleteDoc(doc(db, 'locations', userId));
+}
+
+export function setLocationSharing(userId: string, enabled: boolean): Promise<void> {
+  const batch = writeBatch(db);
+  batch.update(userRef(userId), { 'settings.globalLocationSharing': enabled });
+  if (!enabled) batch.delete(doc(db, 'locations', userId));
+  return batch.commit();
 }
 
 // ─── User Spots ──────────────────────────────────────
