@@ -1,7 +1,6 @@
 import { useEffect, useState, useRef, useMemo } from 'react';
 import { View, Text, TouchableOpacity, Alert } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useObserve } from 'expo-observe';
 import * as Location from 'expo-location';
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from '@/config/firebase';
@@ -63,7 +62,6 @@ import type MapView from 'react-native-maps';
 
 export default function MapScreen() {
   const router = useRouter();
-  const { markInteractive } = useObserve();
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
   const [spots, setSpots] = useState<UserSpot[]>([]);
   const [profile, setProfile] = useState<UserProfile | null>(null);
@@ -85,10 +83,6 @@ export default function MapScreen() {
   const [openingChat, setOpeningChat] = useState(false);
   const [currentTime, setCurrentTime] = useState(new Date());
   const mapRef = useRef<MapView>(null);
-
-  useEffect(() => {
-    if (userId && profile?.id === userId) markInteractive();
-  }, [userId, profile?.id, markInteractive]);
 
   // Track auth state so profile/spots re-subscribe on account switch
   useEffect(() => {

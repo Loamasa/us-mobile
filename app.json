@@ -78,8 +78,7 @@
           "microphonePermission": false
         }
       ],
-      "expo-status-bar",
-      "expo-observe"
+      "expo-status-bar"
     ],
     "extra": {
       "router": {

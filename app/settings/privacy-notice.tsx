@@ -20,7 +20,7 @@ export default function PrivacyNoticeScreen() {
   return (
     <SettingsDetailLayout
       title="Privacy Notice"
-      subtitle="What us stores, who can see it, and your rights. Last updated 6 December 2026."
+      subtitle="What us stores, who can see it, and your rights. Last updated 14 December 2026."
     >
       <Section title="Who is responsible">
         {`us is a nonprofit project run by Pål Schakonat, Malmö, Sweden. Questions or requests: ${SUPPORT_EMAIL}.`}
@@ -43,11 +43,7 @@ export default function PrivacyNoticeScreen() {
       </Section>
 
       <Section title="Where it lives">
-        {'Data is stored in Google Firebase (Google Cloud). Google acts as our processor and may process data in the US under the EU–US Data Privacy Framework and Standard Contractual Clauses. If the app crashes, tester builds send a technical crash report (error and device details — never your location or messages) to Sentry, our error-monitoring processor. The map loads its picture tiles from OpenStreetMap, so its servers see your IP address and which part of the map you are viewing, but not who you are. Searching for an address on Android uses your phone’s own geocoder, which sends the address text to Google. We run no ads and we never sell data.'}
-      </Section>
-
-      <Section title="Performance diagnostics">
-        {'Expo Observe sends performance diagnostics to Expo so project maintainers can measure startup time and investigate slow launches. Diagnostics can include app and device details, screen names, battery and network conditions, summaries of startup requests, and technical errors. Debug builds also send diagnostics during testing.'}
+        {'Data is stored in Google Firebase (Google Cloud). Google acts as our processor and may process data in the US under the EU–US Data Privacy Framework and Standard Contractual Clauses. The app sends no crash reports. If a later version offers them, they stay off until you turn them on in Settings. The map loads its picture tiles from OpenStreetMap, so its servers see your IP address and which part of the map you are viewing, but not who you are. Searching for an address on Android uses your phone’s own geocoder, which sends the address text to Google. We run no ads and we never sell data.'}
       </Section>
 
       <Section title="Your rights">

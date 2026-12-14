@@ -5,7 +5,7 @@
 > (e.g. Firebase Hosting) before the Play listing; the same page can carry the
 > account-deletion request flow Play requires.
 
-_Last updated: 6 December 2026_
+_Last updated: 14 December 2026_
 
 ## Who is responsible
 
@@ -54,8 +54,6 @@ Processing Terms).
 
 The app sends no crash reports. If a later version offers them, they stay off
 until you turn them on in Settings.
-
-**Expo Observe** sends performance diagnostics to Expo so project maintainers can measure startup time and investigate slow launches. Diagnostics can include app and device details, screen names, battery and network conditions, summaries of startup requests, and technical errors. Debug builds also send diagnostics during testing.
 
 The map loads its picture tiles from **OpenStreetMap**, so its servers see your
 IP address and which part of the map you are viewing, but not who you are.
