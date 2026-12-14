@@ -63,12 +63,6 @@
           "resizeMode": "contain"
         }
       ],
-      [
-        "react-native-maps",
-        {
-          "androidGoogleMapsApiKey": "AIzaSyDbe2K0Ttie5U24QvxUdRXi_2hFwfTDLEg"
-        }
-      ],
       "expo-secure-store",
       [
         "expo-image-picker",
@@ -78,7 +72,10 @@
           "microphonePermission": false
         }
       ],
-      "expo-status-bar"
+      "expo-status-bar",
+      "@maplibre/maplibre-react-native",
+      "./plugins/withMapAssets",
+      "expo-asset"
     ],
     "extra": {
       "router": {

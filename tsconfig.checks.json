@@ -17,6 +17,7 @@
   "include": [
     "src/features/map/mapProjection.ts",
     "src/features/map/groupPins.ts",
+    "src/features/map/mapCamera.ts",
     "src/features/events/eventPins.ts",
     "src/features/spots/findContainingSpot.ts",
     "src/features/e2ee/envelope.ts",

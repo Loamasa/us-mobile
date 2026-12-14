@@ -12,6 +12,18 @@ Format:
 - Replaces: <older entry, if any>
 ```
 
+## 2026-12-14 — Offline map: how the Malmö file reaches MapLibre (M2 spike result)
+- Decision: the map file ships as a Metro asset (`assets/maps/malmo.pmtiles`, `pmtiles` added to Metro's asset types). The first time a map opens, `expo-asset` copies it to the app's cache, and the style points MapLibre at `pmtiles://file://…` (`AppMap.native.tsx`). Fonts and icons ship as APK assets read as `asset://maps/…` (`plugins/withMapAssets.js`). `npm run map:build` (`scripts/build-map.cjs`) cuts the file, fetches fonts and icons from a pinned `protomaps/basemaps-assets` commit, and writes `src/config/mapStyle.json`. The map file, fonts and icons are committed to git (about 10.3 MB), so EAS cloud builds get them.
+- Spike result (Android emulator, debug build): MapLibre draws the Malmö file with streets, labels, icons and a custom marker view, also in flight mode and when panning to areas not drawn before. `pmtiles://asset://maps/malmo.pmtiles` does not work: "Error decompressing PMTiles metadata: incorrect header check". MapLibre's Android asset reader ignores byte ranges, which PMTiles needs.
+- Cost: the phone holds the file twice (inside the APK and in the cache, 9.2 MB each). If Android clears the cache, the next map open copies it again.
+- Fonts: only the letter ranges that Malmö labels use from zoom 6 up (Latin, Latin Extended, punctuation). Names in other scripts (Cyrillic, Arabic, Greek…) appear only at world zoom (zoom 5 and below); there those letters are left out. Shipping them for the three fonts would add 1.3 MB.
+- Outside Malmö: the map is blank and the credit line reads "Offline map covers Malmö only". Markers still work.
+- My Spots: the spot pin can no longer be dragged. Tap the map or search to move it. Tapping already does the same job. Not checked: whether MapLibre's draggable annotation would draw the pin as a still image. Drag can come back if testers miss it.
+- Removed: `react-native-maps`, its Metro alias to the OSM shim on Android, the Google Maps key in `app.json`, and `npm run check:maps-key`. The web dev build keeps the OSM shim through `AppMap.web.tsx`. iOS now uses MapLibre too (untested; iOS is not in M2).
+- Why: this is the only tested way for MapLibre to read a file shipped inside the APK, and `expo-asset` already does the copy.
+- Rejected: own native code to copy the file out of the APK (more code for the same result); fetching the map file at build time (needs an EAS build hook, and builds break when the Protomaps world build expires); shipping world-script fonts (1.3 MB for world-zoom labels).
+- Replaces: the "Not yet proven" line of "2026-12-14 — Offline map files on the phone, like Organic Maps", and the "Web" line there (the Metro alias is gone; web reaches the shim through `AppMap.web.tsx`).
+
 ## 2026-12-14 — Drop Expo Observe
 - Decision: remove Expo Observe (`expo-observe`) from the app: the package, the `app.json` plugin, `ObserveRoot`, and the `markInteractive` calls in the root layout, `AuthLayout` and the map screen. Both privacy notices drop the "Performance diagnostics" text. The in-app notice also now says the app sends no crash reports, matching the document version.
 - Why: it sends startup metrics, device details and screen names to Expo for every user. That breaks the 2026-12-14 privacy promise (no tracking or analytics SDKs).

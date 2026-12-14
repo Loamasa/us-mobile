@@ -5,6 +5,8 @@
 
 ## Last Updated
 
+2026-12-14 — M2 offline map built on `fel/m2-offline-map` (uncommitted). All four Android map screens use MapLibre with the Malmö file in the APK; `react-native-maps` and the Google key are gone. A local release build on the emulator, with app data wiped and flight mode on, drew the Malmö map with the OpenStreetMap credit, and a map tap opened "Name this spot". MapLibre logged no network attempts. Typecheck and 87 unit tests pass. A debug build signed in against the local emulators drew the main map with a friend group and a gathering pin, opened the group card on tap, placed a spot with its circle, and showed "Offline map covers Malmö only" when the camera moved to Lund. The emulator GPS stayed in California, so the own dot and the spot circle were checked on a blank map, not on Malmö streets. Not yet tested: a real phone, event markers on the map, the event location picker, My Spots (tap and search to place), map colours (PLAN step 3). APK size: the local universal release APK is 161 MB; the map files add 10.3 MB and MapLibre's native library 7.9–11.2 MB per CPU type. Compare with the next `npm run apk` size.
+
 2026-12-14 — Dropped Expo Observe (package, plugin, calls, privacy notice text). Native change: the next tester APK gets a new runtime. Restored the profile-photo recovery that was removed locally without a recorded reason. Deleted the old Codex smoke-test folder and its worktree.
 
 2026-12-14 — Merged the 2026-12-04..06 remote work into local `fel/phase1` and pushed `6e66b10` to `origin` and `dev`. Typecheck and 81 unit tests pass. M1 closed, M2 (offline Malmö map) planned in PLAN.md. Decisions recorded: privacy promise, offline map files, push for messages, crash reports off.
@@ -36,7 +38,7 @@
 2026-11-30 — Open items re-checked against the code and backend; done items moved out.
 
 ## Now
-**Milestone 2 — Offline map on the phone** ([PLAN](PLAN.md)). Next: the one-day MapLibre + Malmö file spike. M1 is closed. Build a new tester APK from the current `fel/phase1` before inviting more friends: it carries profile photos and a new runtime.
+**Milestone 2 — Offline map on the phone** ([PLAN](PLAN.md)). Next: review and commit `fel/m2-offline-map`, then the phone test and a tester APK (PLAN step 7). Open: map colours (step 3). M1 is closed. Build a new tester APK from the current `fel/phase1` before inviting more friends: it carries profile photos and a new runtime.
 
 ## Stack
 Expo SDK 58 Â· React Native 0.88 Â· React 19.3 Â· TypeScript 6 Â· Maps 1.29.11 Â·
@@ -59,7 +61,7 @@ NativeWind 4.2.7 + Tailwind 3 Â· Firebase JS SDK 12. Android only.
 4. Later: Paid plan → server-side expiry (TTL) on `locations.expireAt`, `broadcasts.expiresAt`.
 
 ## Open — code items (not M1)
-1. Android map is the OpenStreetMap shim (`src/dev/fakeMaps.tsx`, via `metro.config.js`), checked on the emulator only. It fetches tiles from `tile.openstreetmap.org` on every pan. M2 replaces it with offline map files ([decision](docs/decisions.md)).
+1. Android map (MapLibre, offline Malmö file) is checked on the emulator only. Outside Malmö the map is blank ([decision](docs/decisions.md)).
 2. Background location not built.
 3. Push notifications not built: unread dot only shows with app open.
 4. Minor: `provisionTesters.js` writes `avatarUrl: ''` (type `string | null`); dev fixture password `test123456` in the JS bundle (`src/dev/devAccounts.ts`, `app/_layout.tsx`); inline `style={}` in 26 screens and components, not only chat (CLAUDE.md asks for `className`).

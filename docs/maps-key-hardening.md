@@ -1,5 +1,10 @@
 # Google Maps key hardening (Android)
 
+> **Not in use since 2026-12-14.** M2 removed Google Maps: the app draws an offline map with
+> MapLibre, and the key and `npm run check:maps-key` (`src/dev/checkMapsKey.js`) are gone
+> (restore the script from git history if needed). The key is still in git history, so delete
+> it in Google Cloud. The steps below only matter if Google Maps ever comes back.
+
 The Maps key in `app.json` (`react-native-maps` plugin → `androidGoogleMapsApiKey`) ships
 inside every APK, so it can't be hidden. Anyone can unzip an APK and read it, and it has
 been committed to git since 2026-04-17. The protection is to **restrict** it so a copied

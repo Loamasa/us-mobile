@@ -12,18 +12,18 @@
 **Done when**
 - [ ] Flight mode on a real phone: the Malmö map shows streets, friend markers, own dot, spots and events
 - [ ] Browsing the map makes zero network requests (checked with a network log)
-- [ ] No Android screen uses `react-native-maps`: main map, onboarding spots, My Spots, event location picker
-- [ ] Outside Malmö: blank map with a short note, markers still work, no crash
-- [ ] "© OpenStreetMap contributors" shows on the map
+- [x] No Android screen uses `react-native-maps`: main map, onboarding spots, My Spots, event location picker
+- [x] Outside Malmö: blank map with a short note, markers still work, no crash (emulator; own dot checked)
+- [x] "© OpenStreetMap contributors" shows on the map
 - [ ] APK size growth written down in STATUS
-- [ ] Typecheck and `npm test` pass, new logic has tests
+- [x] Typecheck and `npm test` pass, new logic has tests
 
 **Steps**
-1. [ ] **Spike, max 1 day, throwaway branch.** MapLibre + the Malmö file on Android. Prove: (a) `@maplibre/maplibre-react-native` opens a local file as `pmtiles://file://<absolute path>`; (b) the file shipped in the APK is copied to app storage on first launch (APK assets are not real files); (c) fonts and icons load from the phone; (d) custom marker views render; (e) flight mode works. If (a) fails, stop and decide before building more
-2. [ ] **Map file script.** One npm script cuts Malmö (`12.85,55.48,13.20,55.66`) from a pinned Protomaps world build with the `pmtiles` tool into `assets/maps/malmo.pmtiles` (9.2 MB). Decide: commit the file to git, or fetch it at build time
-3. [ ] **Map style.** Dark style from Protomaps basemaps, colours matched to the design system. Fonts and icons ship in the APK
-4. [ ] **Swap the map.** Thin wrappers (`AppMap`, `MapMarker`, `MapCircle`, a camera helper) modelled on `e112975`, used as reference only because the code has moved on. 8 files import `react-native-maps` today. Spot circles become GeoJSON polygons, `animateToRegion` becomes a camera call. Web keeps the OSM shim
-5. [ ] **Outside Malmö.** Short note on the map. Markers keep working
+1. [x] **Spike.** Done 2026-12-14 on the emulator: (a)–(e) hold. The file goes in as a Metro asset that `expo-asset` copies to the cache, read as `pmtiles://file://…`; `pmtiles://asset://` fails. Result: [decisions](docs/decisions.md)
+2. [x] **Map file script.** `npm run map:build` (`scripts/build-map.cjs`). The file is committed to git
+3. [ ] **Map style.** Dark style from Protomaps basemaps, fonts and icons in the APK: done. Open: colours matched to the design system (the stock dark style ships for now)
+4. [x] **Swap the map.** Thin wrappers (`AppMap`, `MapMarker`, `MapCircle`, a camera helper) modelled on `e112975`, used as reference only because the code has moved on. 8 files import `react-native-maps` today. Spot circles become GeoJSON polygons, `animateToRegion` becomes a camera call. Web keeps the OSM shim
+5. [x] **Outside Malmö.** Short note on the map. Markers keep working
 6. [ ] **Clean up.** Drop `react-native-maps` and the Google Maps key if nothing uses them. Update the privacy notice (the Android map no longer contacts OpenStreetMap), README commands, STATUS, `.context/memory.md`
 7. [ ] **Phone test, then APK.** Run the done-when list on a real phone, then `npm run apk`. New native runtime: testers must install the new APK
 

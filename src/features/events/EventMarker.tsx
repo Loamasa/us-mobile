@@ -1,6 +1,5 @@
 import { View, Text } from 'react-native';
-// Resolves to the dev shim on web via metro.config.js.
-import { Marker } from 'react-native-maps';
+import MapMarker from '@/components/map/MapMarker';
 import { COLORS } from '@/config/constants';
 import type { Event, EventLocation } from './events';
 
@@ -14,9 +13,8 @@ export default function EventMarker({ event, onPress }: EventMarkerProps) {
   const date = event.startsAt.toDate().toLocaleDateString([], { day: 'numeric', month: 'short' });
 
   return (
-    <Marker
+    <MapMarker
       coordinate={event.location}
-      anchor={{ x: 0.5, y: 0.5 }}
       onPress={() => onPress(event)}
     >
       <View collapsable={false} style={{ width: 110, height: 120, alignItems: 'center', justifyContent: 'center' }}>
@@ -48,6 +46,6 @@ export default function EventMarker({ event, onPress }: EventMarkerProps) {
           </Text>
         </View>
       </View>
-    </Marker>
+    </MapMarker>
   );
 }

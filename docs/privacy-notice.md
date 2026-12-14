@@ -55,8 +55,8 @@ Processing Terms).
 The app sends no crash reports. If a later version offers them, they stay off
 until you turn them on in Settings.
 
-The map loads its picture tiles from **OpenStreetMap**, so its servers see your
-IP address and which part of the map you are viewing, but not who you are.
+The map is drawn from a map file inside the app (map data © OpenStreetMap
+contributors), so viewing the map sends no requests. It covers Malmö for now.
 Searching for an address on Android uses your phone's own geocoder, which sends
 the address text to **Google**.
 

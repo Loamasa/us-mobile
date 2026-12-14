@@ -43,7 +43,7 @@ export default function PrivacyNoticeScreen() {
       </Section>
 
       <Section title="Where it lives">
-        {'Data is stored in Google Firebase (Google Cloud). Google acts as our processor and may process data in the US under the EU–US Data Privacy Framework and Standard Contractual Clauses. The app sends no crash reports. If a later version offers them, they stay off until you turn them on in Settings. The map loads its picture tiles from OpenStreetMap, so its servers see your IP address and which part of the map you are viewing, but not who you are. Searching for an address on Android uses your phone’s own geocoder, which sends the address text to Google. We run no ads and we never sell data.'}
+        {'Data is stored in Google Firebase (Google Cloud). Google acts as our processor and may process data in the US under the EU–US Data Privacy Framework and Standard Contractual Clauses. The app sends no crash reports. If a later version offers them, they stay off until you turn them on in Settings. The map is drawn from a map file inside the app (map data © OpenStreetMap contributors), so viewing the map sends no requests. It covers Malmö for now. Searching for an address on Android uses your phone’s own geocoder, which sends the address text to Google. We run no ads and we never sell data.'}
       </Section>
 
       <Section title="Your rights">

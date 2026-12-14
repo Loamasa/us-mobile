@@ -28,9 +28,7 @@
       "mcp__Claude_Browser__find",
       "mcp__Claude_Browser__get_page_text",
       "mcp__plugin_playwright_playwright__browser_snapshot",
-      "mcp__codegraph__codegraph_explore",
-      "Bash(node src/dev/checkMapsKey.js)",
-      "PowerShell(node src/dev/checkMapsKey.js)"
+      "mcp__codegraph__codegraph_explore"
     ]
   }
 }

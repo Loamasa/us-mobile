@@ -1,8 +1,7 @@
 /**
- * OpenStreetMap stand-in for react-native-maps. metro.config.js resolves
- * 'react-native-maps' to this file on web AND Android, so the same map
- * screens run in the browser and in the APK without Google Maps (no key, no
- * billing). iOS still gets the real package (Apple Maps).
+ * Browser stand-in for the app's map (AppMap/MapMarker/MapCircle .web.tsx
+ * export from here), so the map screens run in the web dev build. Phones use
+ * MapLibre with the offline map file instead (AppMap.native.tsx).
  *
  * Web Mercator projection (math in ./webMercator.ts, unit-tested by
  * `npm test`) over OpenStreetMap raster tiles, darkened to the app's void

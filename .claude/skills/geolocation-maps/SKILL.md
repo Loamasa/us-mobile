@@ -1,37 +1,35 @@
 ---
 name: geolocation-maps
-description: Geolocation and maps for this mobile-first Expo app. Use when implementing map rendering (react-native-maps), location tracking (expo-location), friend marker clustering (Haversine 100m), saved spots on map, geofencing/alerts, geohash spatial queries with Firestore, or battery-efficient background location. Mobile only -- no Leaflet/web maps.
+description: Geolocation and maps for this mobile-first Expo app. Use when implementing map rendering (MapLibre offline map via AppMap), location tracking (expo-location), friend marker clustering (Haversine 100m), saved spots on map, geofencing/alerts, geohash spatial queries with Firestore, or battery-efficient background location. Mobile only -- no Leaflet/web maps.
 ---
 
 # Geolocation + Maps (Mobile)
 
 ## Stack
 
-- `react-native-maps` -- MapView, Markers, Callouts, clustering
+- `@maplibre/maplibre-react-native` -- drawn from the offline Malmö map file in the APK. Screens use the wrappers in `src/components/map/` (`AppMap`, `MapMarker`, `MapCircle`), never MapLibre directly. Web gets the OSM shim (`src/dev/fakeMaps.tsx`) through the `.web.tsx` wrappers. `react-native-maps` was removed in M2 (2026-12-14)
 - `expo-location` -- foreground/background tracking, geofencing
 - Firestore `locations/{userId}` with geohash for spatial queries
 
 ## Map Setup
 
 ```tsx
-import MapView, { Marker, PROVIDER_GOOGLE } from 'react-native-maps';
+import AppMap from '@/components/map/AppMap';
+import MapMarker from '@/components/map/MapMarker';
+import MyLocationDot from '@/components/map/MyLocationDot';
+import type { AppMapHandle } from '@/types';
 
-export default function FriendMap({ friends }: { friends: FriendLocation[] }) {
+export default function FriendMap({ friends, me }: { friends: FriendLocation[]; me: LatLng | null }) {
+  const mapRef = useRef<AppMapHandle>(null); // mapRef.current?.animateToRegion(region)
   return (
-    <MapView
-      provider={PROVIDER_GOOGLE}
-      className="flex-1"
-      initialRegion={DEFAULT_REGION}
-      showsUserLocation
-      showsMyLocationButton={false}
-      customMapStyle={DARK_MAP_STYLE}  // match void theme
-    >
+    <AppMap ref={mapRef} style={{ flex: 1 }} initialRegion={DEFAULT_REGION}>
       {friends.map((f) => (
-        <Marker key={f.uid} coordinate={{ latitude: f.latitude, longitude: f.longitude }}>
+        <MapMarker key={f.uid} coordinate={{ latitude: f.latitude, longitude: f.longitude }}>
           <FriendAvatar user={f} />
-        </Marker>
+        </MapMarker>
       ))}
-    </MapView>
+      <MyLocationDot position={me} />
+    </AppMap>
   );
 }
 ```

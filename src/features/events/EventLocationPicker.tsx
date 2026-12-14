@@ -1,9 +1,8 @@
 import { useState } from 'react';
 import { Modal, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-// Resolves to the OpenStreetMap shim on Android and web via metro.config.js.
-import MapView, { Marker } from 'react-native-maps';
-import { DARK_MAP_STYLE } from '@/config/mapStyles';
+import AppMap from '@/components/map/AppMap';
+import MapMarker from '@/components/map/MapMarker';
 import { COLORS, MAP_DEFAULTS } from '@/config/constants';
 import type { EventLocation } from './events';
 
@@ -25,18 +24,16 @@ export default function EventLocationPicker({ initial, onConfirm, onCancel }: Ev
   return (
     <Modal visible animationType="slide" onRequestClose={onCancel}>
       <View className="flex-1 bg-void">
-        <MapView
+        <AppMap
           style={{ flex: 1 }}
           initialRegion={region}
-          customMapStyle={DARK_MAP_STYLE}
-          showsCompass={false}
-          onPress={(e: { nativeEvent: { coordinate: EventLocation } }) => {
+          onPress={(e) => {
             const { latitude, longitude } = e.nativeEvent.coordinate;
             setPin({ latitude, longitude });
           }}
         >
           {pin && (
-            <Marker coordinate={pin} anchor={{ x: 0.5, y: 0.5 }}>
+            <MapMarker coordinate={pin}>
               <View
                 collapsable={false}
                 style={{
@@ -48,9 +45,9 @@ export default function EventLocationPicker({ initial, onConfirm, onCancel }: Ev
                   borderColor: COLORS.fog,
                 }}
               />
-            </Marker>
+            </MapMarker>
           )}
-        </MapView>
+        </AppMap>
         <View
           pointerEvents="box-none"
           className="absolute inset-x-0 gap-3 px-5"

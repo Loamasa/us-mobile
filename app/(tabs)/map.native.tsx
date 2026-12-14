@@ -20,7 +20,6 @@ import {
 } from '@/lib/firestore';
 import { haversineDistance } from '@/utils/distance';
 import { COLORS, MAP_DEFAULTS, BROADCAST_RADIUS } from '@/config/constants';
-import { DARK_MAP_STYLE } from '@/config/mapStyles';
 import { useLocationTracking } from '@/features/location/useLocationTracking';
 import { isSpotActiveNow } from '@/features/spots/spotSchedule';
 import { useFriendLocations } from '@/features/map/useFriendLocations';
@@ -33,6 +32,9 @@ import ClusterMarker from '@/components/map/ClusterMarker';
 import ClusterCard from '@/components/map/ClusterCard';
 import FriendCard from '@/components/map/FriendCard';
 import MyLocationDot from '@/components/map/MyLocationDot';
+import AppMap from '@/components/map/AppMap';
+import MapMarker from '@/components/map/MapMarker';
+import MapCircle from '@/components/map/MapCircle';
 import ActiveSignalHUD from '@/features/signals/ActiveSignalHUD';
 import SignalModal from '@/features/signals/SignalModal';
 import { useBroadcasts } from '@/features/broadcasts/useBroadcasts';
@@ -54,9 +56,8 @@ import {
   GhostIcon,
   ZapIcon,
 } from '@/components/ui/icons';
-import type { UserSpot, UserProfile, ChatSummary, MapEntity, Broadcast } from '@/types';
+import type { AppMapHandle, UserSpot, UserProfile, ChatSummary, MapEntity, Broadcast } from '@/types';
 import errorMessage from '@/lib/errorMessage';
-import type MapView from 'react-native-maps';
 
 
 
@@ -82,7 +83,7 @@ export default function MapScreen() {
   const [chats, setChats] = useState<ChatSummary[]>([]);
   const [openingChat, setOpeningChat] = useState(false);
   const [currentTime, setCurrentTime] = useState(new Date());
-  const mapRef = useRef<MapView>(null);
+  const mapRef = useRef<AppMapHandle>(null);
 
   // Track auth state so profile/spots re-subscribe on account switch
   useEffect(() => {
@@ -495,20 +496,13 @@ export default function MapScreen() {
     : MAP_DEFAULTS.initialRegion;
 
   const renderMap = () => {
-    // On web this resolves to the dev shim (metro.config.js → src/dev/fakeMaps.tsx).
-    const MapView = require('react-native-maps').default;
-    const { Marker, Circle } = require('react-native-maps');
-
     return (
-      <MapView
+      <AppMap
         ref={mapRef}
         style={{ flex: 1 }}
         initialRegion={initialRegion}
-        customMapStyle={DARK_MAP_STYLE}
-        showsUserLocation={!ghostMode}
-        showsMyLocationButton={false}
-        showsCompass={false}
-        onPress={(e: { nativeEvent: { coordinate: { latitude: number; longitude: number } } }) => {
+        attributionBottom={96}
+        onPress={(e) => {
           // With a finished draft waiting, the tap places the broadcast;
           // otherwise it just dismisses any open card.
           if (pendingDraft) {
@@ -521,7 +515,7 @@ export default function MapScreen() {
           setSelectedBroadcastId(null);
           setSelectedEventId(null);
         }}
-        onLongPress={(e: { nativeEvent: { coordinate: { latitude: number; longitude: number } } }) => {
+        onLongPress={(e) => {
           // Long-press shortcut: pick the location FIRST, then the menu opens
           // with it pre-set (CTA broadcasts directly).
           const { latitude, longitude } = e.nativeEvent.coordinate;
@@ -538,7 +532,7 @@ export default function MapScreen() {
         {spots
           .filter((s) => isSpotActiveNow(s, currentTime))
           .map((spot) => (
-            <Circle
+            <MapCircle
               key={spot.id}
               center={{
                 latitude: spot.location.latitude,
@@ -553,19 +547,18 @@ export default function MapScreen() {
         {spots
           .filter((s) => isSpotActiveNow(s, currentTime))
           .map((spot) => (
-            <Marker
+            <MapMarker
               key={`label-${spot.id}`}
               coordinate={{
                 latitude: spot.location.latitude,
                 longitude: spot.location.longitude,
               }}
-              anchor={{ x: 0.5, y: 0.5 }}
             >
               <View className="items-center opacity-60">
                 <Text className="text-xl">{spot.emoji}</Text>
                 <Text className="text-fog/50 text-[10px]">{spot.name}</Text>
               </View>
-            </Marker>
+            </MapMarker>
           ))}
 
         {/* Friend Markers & Clusters */}
@@ -638,7 +631,7 @@ export default function MapScreen() {
         ))}
         {/* Last child, so it draws above spots and friends. */}
         <MyLocationDot position={ghostMode ? null : userLocation} />
-      </MapView>
+      </AppMap>
     );
   };
 

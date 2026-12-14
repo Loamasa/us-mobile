@@ -4,6 +4,8 @@ const http = require('http');
 
 /** @type {import('expo/metro-config').MetroConfig} */
 const config = getDefaultConfig(__dirname);
+// The offline map file (assets/maps/malmo.pmtiles) ships as a bundled asset.
+config.resolver.assetExts.push('pmtiles');
 
 // Sandboxed browsers (Claude preview, some tunnels) can only reach the Metro
 // port, so web clients talk to the Firebase emulators through same-origin URLs
@@ -48,26 +50,6 @@ config.server.enhanceMiddleware = (metroMiddleware, server) => {
     });
     req.pipe(proxyReq);
   };
-};
-
-// On web and Android, resolve react-native-maps to the OpenStreetMap shim
-// (src/dev/fakeMaps.tsx): web has no implementation, and on Android Google Maps
-// needs a billed key. iOS keeps the real package (Apple Maps, no key).
-const path = require('path');
-const defaultResolveRequest = config.resolver.resolveRequest;
-config.resolver.resolveRequest = (context, moduleName, platform) => {
-  if (
-    (platform === 'web' || platform === 'android') &&
-    (moduleName === 'react-native-maps' || moduleName.startsWith('react-native-maps/'))
-  ) {
-    return {
-      type: 'sourceFile',
-      filePath: path.resolve(__dirname, 'src', 'dev', 'fakeMaps.tsx'),
-    };
-  }
-  return defaultResolveRequest
-    ? defaultResolveRequest(context, moduleName, platform)
-    : context.resolveRequest(context, moduleName, platform);
 };
 
 module.exports = withNativeWind(config, { input: './global.css' });

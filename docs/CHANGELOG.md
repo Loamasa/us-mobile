@@ -4,6 +4,13 @@
 > diet) — STATUS.md now carries only current state. New session entries land HERE; STATUS.md
 > gets the updated state. Entries below the move are verbatim from STATUS.md.
 
+## 2026-12-14 — M2: offline Malmö map
+- **Spike:** MapLibre draws `assets/maps/malmo.pmtiles` offline on the emulator. `pmtiles://asset://` fails ("incorrect header check"), so the file ships as a Metro asset that `expo-asset` copies to the cache (`pmtiles://file://`). Fonts and icons load as `asset://` from the APK (`plugins/withMapAssets.js`).
+- **Map build:** `npm run map:build` (`scripts/build-map.cjs`, `@protomaps/basemaps` 5.7.2) cuts the file, fetches fonts and icons from a pinned commit, writes `src/config/mapStyle.json`. Only the Latin glyph ranges ship: a scan of every label showed other scripts only at zoom 5 and below.
+- **Swap:** main map, onboarding spots, My Spots and the event picker use `AppMap` / `MapMarker` / `MapCircle`. `react-native-maps`, its Metro alias, the Google Maps key and `check:maps-key` removed. My Spots pin no longer drags (tap or search instead). Outside Malmö the credit reads "Offline map covers Malmö only". Camera moves asked before the map draws become its start view.
+- **Docs:** decisions, privacy notices (the map sends no requests), README Map commands, Android guide, dev setup, memory, map skill.
+- **Checks:** typecheck, 87 unit tests; local release build on the emulator in flight mode after wiping app data: map, credit and tap-to-place work, no MapLibre network attempts. Debug build signed in against local emulators: friend group and gathering markers, marker tap, onboarding spot circle, own dot and the outside-Malmö note work. Not run: event markers, event picker, My Spots.
+
 ## 2026-12-14 — Privacy decisions, merge, M2 plan
 - **Decisions** (docs/decisions.md): privacy promise modelled on Organic Maps; offline PMTiles map files, Malmö bundled in the APK (measured 9.2 MB), other regions later from the owner's server; push for messages, opt-in and content-free; crash reports off for M1, opt-in later; M1 closed, M2 started.
 - **Merge:** local `fel/phase1` was 23 commits behind `origin`. Merged it (`6e66b10`), kept the 2026-12-14 PLAN/STATUS decisions in the two conflicts, and repaired garbled UTF-8 characters in STATUS.md. Pushed to `origin` and `dev`.

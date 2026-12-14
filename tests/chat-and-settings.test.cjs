@@ -165,17 +165,18 @@ test('event location picker draws and moves the selected marker', () => {
     react: { useState: () => [selected, (value) => { selected = value; }] },
     'react-native': { View: 'View', Pressable: 'Pressable' },
     'react-native-safe-area-context': { useSafeAreaInsets: () => ({ bottom: 0 }) },
-    'react-native-maps': { __esModule: true, default: 'MapView', Marker: 'Marker' },
+    '@/components/map/AppMap': { __esModule: true, default: 'AppMap' },
+    '@/components/map/MapMarker': { __esModule: true, default: 'MapMarker' },
     '@/config/constants': { MAP_DEFAULTS: {}, COLORS: { mint: '#00E096', fog: '#F2F4F6' } },
   });
   const render = () => EventLocationPicker({ initial, onConfirm: (value) => { confirmed = value; } });
-  const marker = (tree) => findElement(tree, (item) => item.type === 'Marker');
+  const marker = (tree) => findElement(tree, (item) => item.type === 'MapMarker');
 
   const opened = render();
   assert.equal(marker(opened).props.coordinate, initial);
   assert.ok(marker(opened).props.children, 'The map shim needs visible marker content');
 
-  findElement(opened, (item) => item.type === 'MapView').props.onPress({ nativeEvent: { coordinate: tapped } });
+  findElement(opened, (item) => item.type === 'AppMap').props.onPress({ nativeEvent: { coordinate: tapped } });
   const moved = render();
   assert.equal(marker(moved).props.coordinate.latitude, tapped.latitude);
   assert.equal(marker(moved).props.coordinate.longitude, tapped.longitude);

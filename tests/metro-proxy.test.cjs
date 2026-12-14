@@ -17,7 +17,7 @@ function proxyResponse(headersSent = false, destroyed = false) {
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../metro.config.js'), 'utf8'), {
     module: exports, __dirname: path.join(__dirname, '..'),
     require(name) {
-      if (name === 'expo/metro-config') return { getDefaultConfig: () => ({ server: {}, resolver: {} }) };
+      if (name === 'expo/metro-config') return { getDefaultConfig: () => ({ server: {}, resolver: { assetExts: [] } }) };
       if (name === 'nativewind/metro') return { withNativeWind: config => config };
       if (name === 'http') return { request: () => upstream };
       return require(name);

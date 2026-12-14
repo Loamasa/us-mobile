@@ -54,8 +54,8 @@ Two terminals.
 | 3 | `npm run web` | App in browser → http://localhost:8081, auto sign-in as `dev-user` |
 | opt | `npm run freshen` | Keep seeded people "fresh" on map (else they go stale after 5 min) |
 
-The map on web and Android is `src/dev/fakeMaps.tsx` on real OpenStreetMap streets: drag, zoom, tap to place.
-No Google key needed. iOS uses Apple Maps. `EXPO_PUBLIC_DEV_MAP_TILES=off` = plain grid (offline).
+The map in the browser is `src/dev/fakeMaps.tsx` on real OpenStreetMap streets: drag, zoom, tap to place.
+`EXPO_PUBLIC_DEV_MAP_TILES=off` = plain grid (offline). The phone app draws the offline Malmö map instead (see Map below).
 
 ### Run on phone (development client)
 
@@ -65,7 +65,7 @@ No Google key needed. iOS uses Apple Maps. `EXPO_PUBLIC_DEV_MAP_TILES=off` = pla
 | `npm run start:dev` | Metro for the dev client. Phone + PC on same network |
 | `npm run android` | Local native build. Needs full Android SDK + NDK |
 
-Old Expo Go can NOT run this app (SDK 58 + Maps 1.29).
+Old Expo Go can NOT run this app (SDK 58 + MapLibre).
 
 ### Check
 
@@ -79,8 +79,18 @@ Old Expo Go can NOT run this app (SDK 58 + Maps 1.29).
 | `npm run test:rules` | Authorization tests: fake friendship, plain text refused, DM hijack, real accept | yes |
 | `npx expo install --check` | Deps match Expo SDK | no |
 | `npx --yes expo-doctor@latest` | Expo project health | no |
-| `npm run check:maps-key` | Maps key can't reach metered Google APIs ([runbook](docs/maps-key-hardening.md)). Only matters once Android uses Google Maps | no |
 | `npm audit` | Dep advisories ([known ones](docs/dependency-audit.md)) | no |
+
+### Map
+
+The phone app draws the map from files inside the APK: `assets/maps/` (map file, fonts, icons) and `src/config/mapStyle.json`. Browsing the map sends no requests. Why: [decisions](docs/decisions.md) (2026-12-14).
+
+| Command | Does |
+|---|---|
+| `npm run map:build` | Rewrite the map style; download fonts and icons that are missing |
+| `npm run map:build -- --tiles` | Also cut the Malmö map file again. Needs the [`pmtiles`](https://github.com/protomaps/go-pmtiles/releases) tool on PATH and a current world build in `scripts/build-map.cjs` |
+
+Any change here is native: testers need a new APK.
 
 ### Real backend
 

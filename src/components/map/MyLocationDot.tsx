@@ -1,5 +1,5 @@
-import { Platform, View } from 'react-native';
-import { Marker } from 'react-native-maps';
+import { View } from 'react-native';
+import MapMarker from '@/components/map/MapMarker';
 import { COLORS } from '@/config/constants';
 
 interface MyLocationDotProps {
@@ -7,16 +7,14 @@ interface MyLocationDotProps {
 }
 
 /**
- * The user's own position as a dot. The OSM shim (web + Android) ignores
- * showsUserLocation, so we draw it ourselves. iOS keeps the built-in layer
- * (a custom marker there would hit the Fabric clipping bug).
+ * The user's own position as a dot, drawn from the app's own location fix
+ * so ghost mode hides it like everything else.
  */
 export default function MyLocationDot({ position }: MyLocationDotProps) {
-  if (Platform.OS === 'ios' || !position) return null;
+  if (!position) return null;
   return (
-    <Marker
+    <MapMarker
       coordinate={{ latitude: position.lat, longitude: position.lng }}
-      anchor={{ x: 0.5, y: 0.5 }}
     >
       <View
         style={{
@@ -28,6 +26,6 @@ export default function MyLocationDot({ position }: MyLocationDotProps) {
           borderColor: '#fff',
         }}
       />
-    </Marker>
+    </MapMarker>
   );
 }

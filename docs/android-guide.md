@@ -18,18 +18,12 @@ built under Expo `fsopelsa` (2026-11-28) and checked on the emulator.
 
 The app has no sign-up screen. People sign in with a tester account or as a guest.
 
-## B. Map (about 5 min, no Google account needed)
+## B. Map (nothing to do)
 
-Android uses the same OpenStreetMap map as the browser (`src/dev/fakeMaps.tsx`, picked in
-`metro.config.js`). No Maps key, no billing. Drag to pan, pinch or +/- to zoom.
-
-3. **Nothing to do**: the map is built into every tester APK. `c15413c4-…` (2026-11-28) can't get
-   OTA updates any more (its runtime is older than `d4d321e`), so the own-location dot and later
-   map fixes need the next `npm run apk`.
-
-Limit: OSM's free tiles are for light use (fine for ~20 testers). A public release needs
-another tile source. The Google key steps in [maps-key-hardening.md](maps-key-hardening.md)
-are no longer needed for Android.
+3. **Nothing to do**: Android draws an offline Malmö map (OpenStreetMap data) from files inside
+   the APK. No Maps key, no billing, no tile server. Outside Malmö the map is blank, markers still
+   show. Changing the map is a native change: run `npm run map:build`, then `npm run apk`
+   (README → Map).
 
 ## C. Test on a phone
 
