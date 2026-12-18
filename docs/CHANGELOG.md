@@ -4,6 +4,10 @@
 > diet) — STATUS.md now carries only current state. New session entries land HERE; STATUS.md
 > gets the updated state. Entries below the move are verbatim from STATUS.md.
 
+## 2026-12-18 — Tester APK 077f9344
+- **Built** `npm run apk` from `d7e3923`. `expo doctor` warned about patch/minor Expo version gaps (`expo-router` stays at 58.0.34 on purpose) and a Gradle advisory that applies only to `buildSrc`/`kotlin-dsl` precompiled scripts, which this repo does not have.
+- **Invites** regenerated for `tester01`…`tester18` from the passwords in the older invites file.
+
 ## 2026-12-18 — fel/phase1 retired, work on fel/m2-offline-map
 - **Checked** every local and remote branch, worktree and stash: no uncommitted or unmerged work outside `fel/m2-offline-map`.
 - **Fast-forwarded** `fel/phase1` and `main` to the M2 commit `77e442b` (typecheck and 87 unit tests pass) and pushed both to `origin` and `dev`. `main` is new on `dev`.
