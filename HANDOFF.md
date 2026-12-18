@@ -3,6 +3,8 @@
 Read this first, then `AGENTS.md`, `PLAN.md`, `STATUS.md`, `.context/memory.md` (gotchas), `docs/decisions.md`.
 This file is a snapshot. Where it disagrees with the code or git, trust the code and git.
 
+> Since 2026-12-18 work is on `fel/m2-offline-map` (Milestone 2, offline Malmö map). `fel/phase1` is retired. Current state: [STATUS.md](STATUS.md). The rest of this file describes 2026-12-04 (M1 on `fel/phase1`).
+
 ## What the project is
 - "us": a nonprofit, location-based social app for friends (map of friends, spots, signals, encrypted chat). Owner: Pål (Malmö). Lead dev: Felix (`FSopelsa`).
 - Stack: Expo SDK 58, React Native 0.88, React 19.3, TypeScript 6, NativeWind 4.2.7 + Tailwind v3, Firebase JS SDK 12. Android only.
@@ -10,7 +12,7 @@ This file is a snapshot. Where it disagrees with the code or git, trust the code
 - All user content is end-to-end encrypted at the `src/lib/firestore.ts` boundary. The rules refuse plain text. Read `docs/encryption.md` before you store anything new.
 - The Android map is an OpenStreetMap shim (`src/dev/fakeMaps.tsx`, selected in `metro.config.js`). It is not Google Maps or MapLibre.
 
-## Repo state now
+## Repo state on 2026-12-04
 - Branch `fel/phase1`. HEAD `4cf052b` (2026-12-04: workflow rules in CLAUDE.md/AGENTS.md, `docs/decisions.md`, `.projectmem/` untracked). Typecheck passes, `npm test` 65/65 (checked 2026-12-04).
 - 7 commits ahead of `origin/fel/phase1`, not pushed. Do not push unless the owner asks.
 - Stray `@heroku/http-call` dependency removed (owner's decision 2026-12-04).

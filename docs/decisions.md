@@ -12,6 +12,11 @@ Format:
 - Replaces: <older entry, if any>
 ```
 
+## 2026-12-18 — Work moves from fel/phase1 to fel/m2-offline-map
+- Decision: `fel/m2-offline-map` is the working branch for M2. `fel/phase1` is retired; it and `main` were fast-forwarded to `77e442b`, so all three hold the same work.
+- Why: the owner wants one line to track instead of keeping `fel/phase1` in step with the M2 branch.
+- Rejected: keeping `fel/phase1` as the working line and merging M2 into it (two branches to keep in step).
+
 ## 2026-12-14 — Offline map: how the Malmö file reaches MapLibre (M2 spike result)
 - Decision: the map file ships as a Metro asset (`assets/maps/malmo.pmtiles`, `pmtiles` added to Metro's asset types). The first time a map opens, `expo-asset` copies it to the app's cache, and the style points MapLibre at `pmtiles://file://…` (`AppMap.native.tsx`). Fonts and icons ship as APK assets read as `asset://maps/…` (`plugins/withMapAssets.js`). `npm run map:build` (`scripts/build-map.cjs`) cuts the file, fetches fonts and icons from a pinned `protomaps/basemaps-assets` commit, and writes `src/config/mapStyle.json`. The map file, fonts and icons are committed to git (about 10.3 MB), so EAS cloud builds get them.
 - Spike result (Android emulator, debug build): MapLibre draws the Malmö file with streets, labels, icons and a custom marker view, also in flight mode and when panning to areas not drawn before. `pmtiles://asset://maps/malmo.pmtiles` does not work: "Error decompressing PMTiles metadata: incorrect header check". MapLibre's Android asset reader ignores byte ranges, which PMTiles needs.

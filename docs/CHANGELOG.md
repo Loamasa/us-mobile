@@ -4,6 +4,12 @@
 > diet) — STATUS.md now carries only current state. New session entries land HERE; STATUS.md
 > gets the updated state. Entries below the move are verbatim from STATUS.md.
 
+## 2026-12-18 — fel/phase1 retired, work on fel/m2-offline-map
+- **Checked** every local and remote branch, worktree and stash: no uncommitted or unmerged work outside `fel/m2-offline-map`.
+- **Fast-forwarded** `fel/phase1` and `main` to the M2 commit `77e442b` (typecheck and 87 unit tests pass) and pushed both to `origin` and `dev`. `main` is new on `dev`.
+- **Cleanup:** pruned the deleted `analyze-the-beta-that-we-are-abo-2dc4c5` worktree and deleted its merged local branch.
+- **Docs:** CLAUDE.md, STATUS.md and HANDOFF.md now name `fel/m2-offline-map` as the working branch.
+
 ## 2026-12-14 — M2: offline Malmö map
 - **Spike:** MapLibre draws `assets/maps/malmo.pmtiles` offline on the emulator. `pmtiles://asset://` fails ("incorrect header check"), so the file ships as a Metro asset that `expo-asset` copies to the cache (`pmtiles://file://`). Fonts and icons load as `asset://` from the APK (`plugins/withMapAssets.js`).
 - **Map build:** `npm run map:build` (`scripts/build-map.cjs`, `@protomaps/basemaps` 5.7.2) cuts the file, fetches fonts and icons from a pinned commit, writes `src/config/mapStyle.json`. Only the Latin glyph ranges ship: a scan of every label showed other scripts only at zoom 5 and below.
