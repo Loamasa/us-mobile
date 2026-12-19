@@ -12,6 +12,11 @@ Format:
 - Replaces: <older entry, if any>
 ```
 
+## 2026-12-19 — Map colours: quiet map, bright markers
+- Decision: the offline map uses the design system colours, mixed into void. Land and the blank area outside Malmö are void, streets and labels are fog at lower strength, water has a hint of signal and parks a hint of mint. Full-strength accents are left to the markers. Place names are grey; the small place icons keep their stock colours. `scripts/build-map.cjs` reads the colours from `tailwind.config.js`, so there is one palette.
+- Why: friends must stand out on the map. The stock style also used marker-like blue, green and pink for place names, and its street labels were hard to read (2.1:1 contrast, now 5.8:1).
+- Rejected: accent colours in the map itself (they compete with the markers); editing `mapStyle.json` by hand (the next `npm run map:build` overwrites it); recolouring the place icons now (they are images inside the APK, so that needs our own icon set and a new APK).
+
 ## 2026-12-18 — Work moves from fel/phase1 to fel/m2-offline-map
 - Decision: `fel/m2-offline-map` is the working branch for M2. `fel/phase1` is retired; it and `main` were fast-forwarded to `77e442b`, so all three hold the same work.
 - Why: the owner wants one line to track instead of keeping `fel/phase1` in step with the M2 branch.

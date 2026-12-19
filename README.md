@@ -72,7 +72,7 @@ Old Expo Go can NOT run this app (SDK 58 + MapLibre).
 | Command | Does | Needs emulators? |
 |---|---|---|
 | `npm run typecheck` | TypeScript. Must pass before commit | no |
-| `npm test` | Encryption, map projection, group pins, Metro proxy, web-map math, invite generator tests | no |
+| `npm test` | Encryption, map projection, map colours, group pins, Metro proxy, web-map math, invite generator tests | no |
 | `npm run check:emulators` | Starts own emulators, seeds, runs everything below, stops | no (stop other emulators first) |
 | `npm run verify` | Projection + group pins + rules checks on live data | yes, seeded |
 | `npm run verify:sdk` | Real Firebase SDK sign-in + read + listener | yes, seeded |
@@ -87,7 +87,7 @@ The phone app draws the map from files inside the APK: `assets/maps/` (map file,
 
 | Command | Does |
 |---|---|
-| `npm run map:build` | Rewrite the map style; download fonts and icons that are missing |
+| `npm run map:build` | Rewrite the map style (colours from `tailwind.config.js`); download fonts and icons that are missing |
 | `npm run map:build -- --tiles` | Also cut the Malmö map file again. Needs the [`pmtiles`](https://github.com/protomaps/go-pmtiles/releases) tool on PATH and a current world build in `scripts/build-map.cjs` |
 
 Any change here is native: testers need a new APK.

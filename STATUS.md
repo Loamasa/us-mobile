@@ -5,6 +5,8 @@
 
 ## Last Updated
 
+2026-12-19 — The offline map uses the design system colours (PLAN step 3). Checked in a debug build on the emulator with a friend group and gathering pins. Typecheck and 90 unit tests pass. Tester APK `077f9344` still has the old colours. The change does not alter the native fingerprint, but this PC computes a different runtime than that APK, so compare runtimes before sending it as an OTA update.
+
 2026-12-18 — [Tester APK `077f9344`](https://expo.dev/accounts/fsopelsa/projects/us-mobile/builds/077f9344-e22d-449f-b403-6397f3a48aac) built from `d7e3923` (M2 offline map, profile photos, new runtime `19f93e37…`). `npm ci`, typecheck and 87 unit tests passed first. Not yet installed on a phone. Invites for `tester01`…`tester18` regenerated with this link; `tester19` and `tester20` have no usable password on this PC (see `.context/memory.md`).
 
 2026-12-18 — Work is on `fel/m2-offline-map` (M2). `fel/phase1` is retired: it and `main` were fast-forwarded to the M2 commit `77e442b` and pushed to `origin` and `dev`. Typecheck and 87 unit tests pass on `77e442b`.
@@ -42,7 +44,7 @@
 2026-11-30 — Open items re-checked against the code and backend; done items moved out.
 
 ## Now
-**Milestone 2 — Offline map on the phone** ([PLAN](PLAN.md)), branch `fel/m2-offline-map`. Next: the phone test and a tester APK (PLAN step 7). Open: map colours (step 3). M1 is closed. Build a new tester APK from `fel/m2-offline-map` before inviting more friends: it carries profile photos, the offline map and a new runtime.
+**Milestone 2 — Offline map on the phone** ([PLAN](PLAN.md)), branch `fel/m2-offline-map`. Next: the phone test and a tester APK (PLAN step 7). M1 is closed. Build a new tester APK from `fel/m2-offline-map` before inviting more friends: it carries profile photos, the offline map and a new runtime.
 
 ## Stack
 Expo SDK 58 Â· React Native 0.88 Â· React 19.3 Â· TypeScript 6 Â· Maps 1.29.11 Â·

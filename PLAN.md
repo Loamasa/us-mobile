@@ -21,7 +21,7 @@
 **Steps**
 1. [x] **Spike.** Done 2026-12-14 on the emulator: (a)–(e) hold. The file goes in as a Metro asset that `expo-asset` copies to the cache, read as `pmtiles://file://…`; `pmtiles://asset://` fails. Result: [decisions](docs/decisions.md)
 2. [x] **Map file script.** `npm run map:build` (`scripts/build-map.cjs`). The file is committed to git
-3. [ ] **Map style.** Dark style from Protomaps basemaps, fonts and icons in the APK: done. Open: colours matched to the design system (the stock dark style ships for now)
+3. [x] **Map style.** Dark style from Protomaps basemaps, fonts and icons in the APK. Colours come from the design system ([decision](docs/decisions.md), 2026-12-19)
 4. [x] **Swap the map.** Thin wrappers (`AppMap`, `MapMarker`, `MapCircle`, a camera helper) modelled on `e112975`, used as reference only because the code has moved on. 8 files import `react-native-maps` today. Spot circles become GeoJSON polygons, `animateToRegion` becomes a camera call. Web keeps the OSM shim
 5. [x] **Outside Malmö.** Short note on the map. Markers keep working
 6. [ ] **Clean up.** Drop `react-native-maps` and the Google Maps key if nothing uses them. Update the privacy notice (the Android map no longer contacts OpenStreetMap), README commands, STATUS, `.context/memory.md`

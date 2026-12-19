@@ -22,8 +22,8 @@ The app has no sign-up screen. People sign in with a tester account or as a gues
 
 3. **Nothing to do**: Android draws an offline Malmö map (OpenStreetMap data) from files inside
    the APK. No Maps key, no billing, no tile server. Outside Malmö the map is blank, markers still
-   show. Changing the map is a native change: run `npm run map:build`, then `npm run apk`
-   (README → Map).
+   show. After a map change run `npm run map:build`. New fonts or icons also need
+   `npm run apk`; colours ship with the JS (README → Map).
 
 ## C. Test on a phone
 

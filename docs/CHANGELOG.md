@@ -4,6 +4,11 @@
 > diet) — STATUS.md now carries only current state. New session entries land HERE; STATUS.md
 > gets the updated state. Entries below the move are verbatim from STATUS.md.
 
+## 2026-12-19 — M2: map colours from the design system
+- **Colours:** `scripts/build-map.cjs` builds the map style from the `tailwind.config.js` palette instead of the stock Protomaps dark colours. Only colours changed in `src/config/mapStyle.json`.
+- **Contrast:** street labels 2.1:1 → 5.8:1. Blue markers on water 2.4:1 → 3.3:1. `tests/map-style.test.cjs` guards both.
+- **Checks:** typecheck, 90 unit tests, unchanged native fingerprint, debug build on a clean emulator against local Firebase emulators. Not run: a real phone, the onboarding, My Spots and event picker maps (they share the same style).
+
 ## 2026-12-18 — Tester APK 077f9344
 - **Built** `npm run apk` from `d7e3923`. `expo doctor` warned about patch/minor Expo version gaps (`expo-router` stays at 58.0.34 on purpose) and a Gradle advisory that applies only to `buildSrc`/`kotlin-dsl` precompiled scripts, which this repo does not have.
 - **Invites** regenerated for `tester01`…`tester18` from the passwords in the older invites file.
