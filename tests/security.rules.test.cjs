@@ -440,6 +440,67 @@ test('only the organizer can cancel an event', async () => {
   assert.equal(await fetch(`${docs}/${path}`, { method: 'DELETE', headers: { Authorization: `Bearer ${alice.idToken}` } }).then((r) => r.status), 200);
 });
 
+test('only the organizer can edit an event, and only its editable fields', async () => {
+  const event = {
+    creatorId: alice.localId, title: 'Coffee', details: '', startsAt: new Date(Date.now() + 86_400_000),
+    visible: true, admission: 'OPEN', invitedIds: [], location: { latitude: 55.6, longitude: 13 },
+  };
+  const path = await fixture(`events/${prefix}-edit`, event);
+  const edit = {
+    title: 'Fika', details: 'Bring a book', startsAt: new Date(Date.now() + 90_000_000),
+    admission: 'PRIVATE', location: { latitude: 55.7, longitude: 13.1 },
+  };
+  const all = Object.keys(edit);
+  assert.equal(await write(path, edit, bob.idToken, all), 403);
+  assert.equal(await write(path, edit, alice.idToken, all), 200);
+  assert.equal(await write(path, {}, alice.idToken, ['location']), 200, 'the pin can be removed');
+  const refused = {
+    title: '', details: 'x'.repeat(601), startsAt: new Date(Date.now() - 1000), admission: 'AUTO',
+    location: { latitude: 91, longitude: 13 }, visible: false, invitedIds: [bob.localId],
+    creatorId: bob.localId, extra: 'x',
+  };
+  for (const [field, bad] of Object.entries(refused)) {
+    assert.equal(await write(path, { [field]: bad }, alice.idToken, [field]), 403, field);
+  }
+
+  const startsAt = (hoursAgo) => new Date(Date.now() - hoursAgo * 3600e3);
+  const running = await fixture(`events/${prefix}-edit-running`, { ...event, startsAt: startsAt(2) });
+  const over = await fixture(`events/${prefix}-edit-over`, { ...event, startsAt: startsAt(4) });
+  assert.equal(await write(running, { title: 'Fika' }, alice.idToken, ['title']), 200, 'unchanged past start time');
+  assert.equal(await write(running, { startsAt: startsAt(1) }, alice.idToken, ['startsAt']), 403);
+  assert.equal(await write(over, { title: 'Fika' }, alice.idToken, ['title']), 403);
+  assert.equal(await write(over, { startsAt: edit.startsAt }, alice.idToken, ['startsAt']), 403, 'cannot reopen');
+});
+
+test('an event header photo follows the event visibility and only the organizer changes it', async () => {
+  const event = {
+    creatorId: alice.localId, title: 'Coffee', details: '', startsAt: new Date(Date.now() + 86_400_000),
+    visible: false, admission: 'OPEN', invitedIds: [bob.localId],
+  };
+  const path = await fixture(`events/${prefix}-photo`, event);
+  const photo = `${path}/photos/header`;
+  const image = 'data:image/jpeg;base64,AAAA';
+  assert.equal(await write(photo, { image }, bob.idToken), 403);
+  assert.equal(await read(photo, bob.idToken), 404, 'an invitee may look before there is a photo');
+  assert.equal(await write(photo, { image }, alice.idToken), 200);
+  assert.equal(await read(photo, bob.idToken), 200);
+  assert.equal(await read(photo, carol.idToken), 403);
+  assert.equal(await read(photo), 403);
+  const largest = image + 'A'.repeat(300_000 - image.length);
+  assert.equal(await write(photo, { image: largest }, alice.idToken), 200);
+  assert.equal(await write(photo, { image: `${largest}A` }, alice.idToken), 403);
+  assert.equal(await write(photo, { image: 'https://example.com/a.jpg' }, alice.idToken), 403);
+  assert.equal(await write(photo, { image, extra: 'x' }, alice.idToken), 403);
+  assert.equal(await write(`${path}/photos/other`, { image }, alice.idToken), 403);
+
+  const cancel = (eventPath) => [{ path: `${eventPath}/photos/header` }, { path: eventPath }];
+  assert.equal(await batch(cancel(path), bob.idToken), 403);
+  assert.equal(await batch(cancel(path), alice.idToken), 200);
+  assert.equal(await read(photo, 'owner'), 404, 'cancelling removes the photo');
+  const bare = await fixture(`events/${prefix}-no-photo`, event);
+  assert.equal(await batch(cancel(bare), alice.idToken), 200, 'cancelling works without a photo');
+});
+
 test('attendance closes three hours after an event starts', async () => {
   const startsAt = (hoursAgo) => new Date(Date.now() - hoursAgo * 3600e3);
   const event = { creatorId: alice.localId, title: 'Coffee', details: '', visible: true, invitedIds: [] };

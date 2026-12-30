@@ -68,7 +68,7 @@ export default function BroadcastMarker({
           <Text
             style={{
               color: '#0F1115',
-              fontSize: 8,
+              fontSize: 11,
               fontWeight: '800',
               letterSpacing: 0.5,
             }}

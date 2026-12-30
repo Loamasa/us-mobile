@@ -9,6 +9,7 @@ import {
     Alert,
 } from 'react-native';
 import { BlurView } from 'expo-blur';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GeoPoint } from 'firebase/firestore';
 import * as Location from 'expo-location';
 import { auth } from '@/config/firebase';
@@ -100,6 +101,7 @@ interface MySpotsModalProps {
 }
 
 export default function MySpotsModal({ visible, onClose }: MySpotsModalProps) {
+    const insets = useSafeAreaInsets();
     const [spots, setSpots] = useState<UserSpot[]>([]);
     const [mode, setMode] = useState<Mode>('LIST');
     const [editingId, setEditingId] = useState<string | null>(null);
@@ -347,7 +349,7 @@ export default function MySpotsModal({ visible, onClose }: MySpotsModalProps) {
                         >
                             <Text style={{ fontSize: 22 }}>{form.emoji}</Text>
                             {form.name ? (
-                                <Text style={{ color: COLORS.fog, fontSize: 10, marginTop: 2 }}>
+                                <Text style={{ color: COLORS.fog, fontSize: 11, marginTop: 2 }}>
                                     {form.name}
                                 </Text>
                             ) : null}
@@ -405,7 +407,7 @@ export default function MySpotsModal({ visible, onClose }: MySpotsModalProps) {
                         <Text
                             style={{
                                 color: COLORS.signal,
-                                fontSize: 10,
+                                fontSize: 11,
                                 fontWeight: '700',
                                 textTransform: 'uppercase',
                                 letterSpacing: 1.2,
@@ -430,7 +432,7 @@ export default function MySpotsModal({ visible, onClose }: MySpotsModalProps) {
                     alignItems: 'center',
                     justifyContent: 'space-between',
                     paddingHorizontal: 20,
-                    paddingTop: 56,
+                    paddingTop: insets.top + 16,
                     paddingBottom: 16,
                     borderBottomWidth: 1,
                     borderBottomColor: 'rgba(255,255,255,0.05)',
@@ -440,7 +442,7 @@ export default function MySpotsModal({ visible, onClose }: MySpotsModalProps) {
                     <Text
                         style={{
                             color: 'rgba(242,244,246,0.4)',
-                            fontSize: 10,
+                            fontSize: 11,
                             fontWeight: '800',
                             textTransform: 'uppercase',
                             letterSpacing: 2,
@@ -456,6 +458,9 @@ export default function MySpotsModal({ visible, onClose }: MySpotsModalProps) {
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                     <TouchableOpacity
                         onPress={handleStartCreate}
+                        hitSlop={6}
+                        accessibilityRole="button"
+                        accessibilityLabel="Add a place"
                         style={{
                             width: 36,
                             height: 36,
@@ -474,6 +479,9 @@ export default function MySpotsModal({ visible, onClose }: MySpotsModalProps) {
                     </TouchableOpacity>
                     <TouchableOpacity
                         onPress={onClose}
+                        hitSlop={6}
+                        accessibilityRole="button"
+                        accessibilityLabel="Close"
                         style={{
                             width: 36,
                             height: 36,
@@ -494,7 +502,7 @@ export default function MySpotsModal({ visible, onClose }: MySpotsModalProps) {
                 <Text
                     style={{
                         color: 'rgba(242,244,246,0.4)',
-                        fontSize: 10,
+                        fontSize: 11,
                         fontWeight: '800',
                         textTransform: 'uppercase',
                         letterSpacing: 1.5,
@@ -531,7 +539,7 @@ export default function MySpotsModal({ visible, onClose }: MySpotsModalProps) {
                         </Text>
                         <Text
                             style={{
-                                color: 'rgba(242,244,246,0.25)',
+                                color: 'rgba(242,244,246,0.5)',
                                 fontSize: 12,
                                 marginTop: 4,
                             }}
@@ -582,6 +590,7 @@ export default function MySpotsModal({ visible, onClose }: MySpotsModalProps) {
                             style={{ flex: 1, marginLeft: 12 }}
                             onPress={() => handleStartEdit(spot)}
                             activeOpacity={0.7}
+                            accessibilityRole="button"
                         >
                             <Text
                                 style={{
@@ -594,8 +603,8 @@ export default function MySpotsModal({ visible, onClose }: MySpotsModalProps) {
                             </Text>
                             <Text
                                 style={{
-                                    color: 'rgba(242,244,246,0.35)',
-                                    fontSize: 10,
+                                    color: 'rgba(242,244,246,0.5)',
+                                    fontSize: 11,
                                     fontWeight: '700',
                                     textTransform: 'uppercase',
                                     letterSpacing: 1,
@@ -609,7 +618,7 @@ export default function MySpotsModal({ visible, onClose }: MySpotsModalProps) {
                                 <Text
                                     style={{
                                         color: '#F59E0B',
-                                        fontSize: 10,
+                                        fontSize: 11,
                                         fontWeight: '700',
                                         marginTop: 2,
                                     }}
@@ -624,6 +633,10 @@ export default function MySpotsModal({ visible, onClose }: MySpotsModalProps) {
                             {/* Eye toggle */}
                             <TouchableOpacity
                                 onPress={() => handleToggle(spot)}
+                                hitSlop={7}
+                                accessibilityRole="switch"
+                                accessibilityLabel={`${spot.name} active`}
+                                accessibilityState={{ checked: spot.isActive }}
                                 style={{
                                     width: 34,
                                     height: 34,
@@ -643,6 +656,9 @@ export default function MySpotsModal({ visible, onClose }: MySpotsModalProps) {
                             {/* Edit */}
                             <TouchableOpacity
                                 onPress={() => handleStartEdit(spot)}
+                                hitSlop={7}
+                                accessibilityRole="button"
+                                accessibilityLabel={`Edit ${spot.name}`}
                                 style={{
                                     width: 34,
                                     height: 34,
@@ -663,7 +679,7 @@ export default function MySpotsModal({ visible, onClose }: MySpotsModalProps) {
                 {/* Footer hint */}
                 <Text
                     style={{
-                        color: 'rgba(242,244,246,0.25)',
+                        color: 'rgba(242,244,246,0.5)',
                         fontSize: 12,
                         textAlign: 'center',
                         lineHeight: 18,
@@ -688,20 +704,27 @@ export default function MySpotsModal({ visible, onClose }: MySpotsModalProps) {
                     flexDirection: 'row',
                     alignItems: 'center',
                     paddingHorizontal: 20,
-                    paddingTop: 56,
+                    paddingTop: insets.top + 16,
                     paddingBottom: 16,
                     borderBottomWidth: 1,
                     borderBottomColor: 'rgba(255,255,255,0.05)',
                 }}
             >
-                <TouchableOpacity onPress={handleBack} style={{ marginRight: 10 }} activeOpacity={0.7}>
+                <TouchableOpacity
+                    onPress={handleBack}
+                    style={{ marginRight: 10 }}
+                    activeOpacity={0.7}
+                    hitSlop={10}
+                    accessibilityRole="button"
+                    accessibilityLabel="Back"
+                >
                     <Text style={{ color: 'rgba(242,244,246,0.5)', fontSize: 22 }}>←</Text>
                 </TouchableOpacity>
                 <View style={{ flex: 1 }}>
                     <Text
                         style={{
                             color: 'rgba(242,244,246,0.4)',
-                            fontSize: 10,
+                            fontSize: 11,
                             fontWeight: '800',
                             textTransform: 'uppercase',
                             letterSpacing: 2,
@@ -716,6 +739,9 @@ export default function MySpotsModal({ visible, onClose }: MySpotsModalProps) {
                 </View>
                 <TouchableOpacity
                     onPress={onClose}
+                    hitSlop={6}
+                    accessibilityRole="button"
+                    accessibilityLabel="Close"
                     style={{
                         width: 36,
                         height: 36,
@@ -736,7 +762,7 @@ export default function MySpotsModal({ visible, onClose }: MySpotsModalProps) {
                     <Text
                         style={{
                             color: 'rgba(242,244,246,0.4)',
-                            fontSize: 10,
+                            fontSize: 11,
                             fontWeight: '800',
                             textTransform: 'uppercase',
                             letterSpacing: 2,
@@ -770,7 +796,7 @@ export default function MySpotsModal({ visible, onClose }: MySpotsModalProps) {
                     <Text
                         style={{
                             color: 'rgba(242,244,246,0.4)',
-                            fontSize: 10,
+                            fontSize: 11,
                             fontWeight: '800',
                             textTransform: 'uppercase',
                             letterSpacing: 2,
@@ -832,7 +858,7 @@ export default function MySpotsModal({ visible, onClose }: MySpotsModalProps) {
                     <Text
                         style={{
                             color: 'rgba(242,244,246,0.4)',
-                            fontSize: 10,
+                            fontSize: 11,
                             fontWeight: '800',
                             textTransform: 'uppercase',
                             letterSpacing: 2,
@@ -937,7 +963,7 @@ export default function MySpotsModal({ visible, onClose }: MySpotsModalProps) {
                             fontWeight: '800',
                         }}
                     >
-                        {saving ? 'Saving...' : mode === 'EDIT' ? 'Save Changes' : 'Create Place'}
+                        {saving ? 'Saving…' : mode === 'EDIT' ? 'Save Changes' : 'Create Place'}
                     </Text>
                 </TouchableOpacity>
 
@@ -975,7 +1001,13 @@ export default function MySpotsModal({ visible, onClose }: MySpotsModalProps) {
     );
 
     return (
-        <Modal visible={visible} animationType="slide" presentationStyle="fullScreen">
+        <Modal
+            visible={visible}
+            animationType="slide"
+            presentationStyle="fullScreen"
+            // Android back: form → list → closed.
+            onRequestClose={() => (mode === 'LIST' ? onClose() : handleBack())}
+        >
             <View style={{ flex: 1, backgroundColor: '#0F1115' }}>
                 {mode === 'LIST' ? renderList() : renderForm()}
             </View>

@@ -3,6 +3,7 @@ import { View, StyleSheet } from 'react-native';
 import { BlurView } from 'expo-blur';
 import { COLORS } from '@/config/constants';
 import { MapIcon, UsersIcon, MessageSquareIcon } from '@/components/ui/icons';
+import useTabBarHeight, { TAB_BAR_CONTENT_HEIGHT } from '@/components/ui/useTabBarHeight';
 
 function TabIcon({
   name,
@@ -52,6 +53,7 @@ function TabIcon({
 }
 
 export default function TabLayout() {
+  const tabBarHeight = useTabBarHeight();
   return (
     <Tabs
       screenOptions={{
@@ -63,8 +65,8 @@ export default function TabLayout() {
           borderTopColor: 'rgba(255,255,255,0.08)',
           borderTopWidth: 1,
           elevation: 0,
-          height: 80,
-          paddingBottom: 20,
+          height: tabBarHeight,
+          paddingBottom: tabBarHeight - TAB_BAR_CONTENT_HEIGHT,
           paddingTop: 8,
         },
         tabBarBackground: () => (
@@ -83,7 +85,7 @@ export default function TabLayout() {
         tabBarInactiveTintColor: 'rgba(242, 244, 246, 0.4)',
         tabBarShowLabel: true,
         tabBarLabelStyle: {
-          fontSize: 10,
+          fontSize: 11,
           fontWeight: '600',
           letterSpacing: 0.5,
           marginTop: -2,

@@ -5,6 +5,10 @@
 
 ## Last Updated
 
+2026-12-30 — Event page with editing and a header photo on `fel/phase1` ([changelog](docs/CHANGELOG.md)). Tested in the browser against the local emulators, not on Android. Typecheck, 95 unit tests and the full emulator checks (41 rules tests) pass. The new Firestore rules are not deployed; deploy them before the app ships.
+
+2026-12-23 — UI review fixes on `fel/phase1`: Back closes every sheet, destructive map and friend actions confirm, screen-reader labels, safe-area layout, larger and brighter small text, native event date pickers. Adds `@react-native-community/datetimepicker` (native), so the next tester APK gets a new runtime. Typecheck, 93 unit tests and both bundle exports pass. Not yet seen on a phone or emulator. Details: [changelog](docs/CHANGELOG.md).
+
 2026-12-19 — The offline map uses the design system colours (PLAN step 3). Checked in a debug build on the emulator with a friend group and gathering pins. Typecheck and 90 unit tests pass. Tester APK `077f9344` still has the old colours. The change does not alter the native fingerprint, but this PC computes a different runtime than that APK, so compare runtimes before sending it as an OTA update.
 
 2026-12-18 — [Tester APK `077f9344`](https://expo.dev/accounts/fsopelsa/projects/us-mobile/builds/077f9344-e22d-449f-b403-6397f3a48aac) built from `d7e3923` (M2 offline map, profile photos, new runtime `19f93e37…`). `npm ci`, typecheck and 87 unit tests passed first. Not yet installed on a phone. Invites for `tester01`…`tester18` regenerated with this link; `tester19` and `tester20` have no usable password on this PC (see `.context/memory.md`).

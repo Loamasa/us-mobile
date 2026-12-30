@@ -12,6 +12,31 @@ Format:
 - Replaces: <older entry, if any>
 ```
 
+## 2026-12-30 — Event page: what can be edited, and where the header photo lives
+- Decision: the host can change title, details, start time, location and Open/Private until three hours after the start. Visibility and invites stay as published. The header photo is a 960 px JPEG data URI (at most 300,000 characters) in `events/{eventId}/photos/header`, not end-to-end encrypted, like the rest of the event. Host controls moved from the list card to the event page.
+- Why: hiding a visible event would cut off people who already joined. A separate photo document keeps photos out of the event lists and the map.
+- Rejected: the photo on the event document (every list would download it); Firebase Cloud Storage (needs the paid Blaze plan).
+
+## 2026-12-29 — Event posting: one setting per event, plus per-person exceptions
+- Decision: the host chooses "Only me" or "Everyone who joined" for each event, and can allow or block posting for one person. The setting ships with text posts, the exceptions right after. Not built yet; the event page comes first (`docs/superpowers/specs/2026-12-29-event-page-design.md`).
+- Why: it covers different access for different people without role screens.
+- Rejected: the setting alone (no exceptions); named roles such as co-host and poster (more screens and more complex rules, not needed until co-hosts edit events or approve people).
+
+## 2026-12-23 — Event start time: the phone's own date and time pickers
+- Decision: on Android, Create event opens the system date dialog, then the time dialog (`@react-native-community/datetimepicker` 9.2.1, added with `npx expo install`). The form still stores the time as local "YYYY-MM-DD HH:MM" text (`src/features/events/eventTime.ts`); web keeps the text field.
+- Why: typing `YYYY-MM-DD HH:MM` by hand is easy to get wrong for testers. The pickers follow the phone's language and 12/24-hour setting.
+- Rejected: keeping the text field (error-prone); a home-made picker from chips and steppers (more code to own); the library's component API (its README recommends the imperative Android API).
+
+## 2026-12-23 — Event pin shows what it was found by, not coordinates
+- Decision: after "Find address" the form shows the geocoder's label (or the typed address); after "Pick on map" it says "Pin set on the map". Raw coordinates are gone.
+- Why: "55.6049, 13.0038" means nothing to a person.
+- Rejected: reverse-geocoding a map-picked pin to an address. It sends the pin to the phone's geocoder (Google), a new data flow the privacy notice does not cover.
+
+## 2026-12-23 — Screen edges come from safe-area insets
+- Decision: headers start at `insets.top + 16`. The floating tab bar is 60 plus the phone's button or gesture bar (at least 20), from `useTabBarHeight()` (`src/components/ui/useTabBarHeight.ts`); map buttons, map cards and list padding sit 16 above it. The chat input pads by `insets.bottom + 12`.
+- Why: the fixed 56/64 tops and the fixed 80 tab bar assumed one phone. On 3-button navigation the tab icons could sit under the system buttons.
+- Rejected: `useBottomTabBarHeight` from `@react-navigation/bottom-tabs` (not a direct dependency, and only works inside the tab navigator).
+
 ## 2026-12-19 — Map colours: quiet map, bright markers
 - Decision: the offline map uses the design system colours, mixed into void. Land and the blank area outside Malmö are void, streets and labels are fog at lower strength, water has a hint of signal and parks a hint of mint. Full-strength accents are left to the markers. Place names are grey; the small place icons keep their stock colours. `scripts/build-map.cjs` reads the colours from `tailwind.config.js`, so there is one palette.
 - Why: friends must stand out on the map. The stock style also used marker-like blue, green and pink for place names, and its street labels were hard to read (2.1:1 contrast, now 5.8:1).

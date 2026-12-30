@@ -206,7 +206,7 @@ export default function AccountSettingsScreen() {
           <View className="bg-black/10 border border-glass-border rounded-xl px-4 py-3 mb-1 flex-row items-center">
             <Text className="text-fog/50 font-semibold">@{profile.handle}</Text>
           </View>
-          <Text className="text-fog/30 text-xs mb-5 px-1">
+          <Text className="text-fog/50 text-xs mb-5 px-1">
             Your handle is unique and can't be changed yet.
           </Text>
 
@@ -285,7 +285,7 @@ export default function AccountSettingsScreen() {
               </Text>
             )}
           </TouchableOpacity>
-          <Text className="text-fog/30 text-xs mt-2 mb-6 px-1">
+          <Text className="text-fog/50 text-xs mt-2 mb-6 px-1">
             Your starting password was issued to you. Choose your own so only you can sign in.
           </Text>
         </>

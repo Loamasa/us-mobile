@@ -10,6 +10,7 @@ import {
   Alert,
 } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from '@/config/firebase';
 import {
@@ -39,11 +40,10 @@ import type { Timestamp } from 'firebase/firestore';
 import type { ChatSummary, LocationPresence, Message, UserProfile } from '@/types';
 import errorMessage from '@/lib/errorMessage';
 
-// "14:05" — pending serverTimestamps (null) render nothing.
+// "14:05" (or "2:05 PM", per the phone) — pending serverTimestamps (null) render nothing.
 function formatClock(t: Timestamp | null | undefined): string {
   if (!t) return '';
-  const d = new Date(t.toMillis());
-  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  return new Date(t.toMillis()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 }
 
 function dayLabel(t: Timestamp): string {
@@ -71,6 +71,7 @@ const MESSAGE_PAGE_SIZE = 100;
 export default function ChatDetailScreen() {
   const { chatId } = useLocalSearchParams<{ chatId: string }>();
   const router = useRouter();
+  const insets = useSafeAreaInsets();
 
   const [userId, setUserId] = useState<string | null>(
     auth.currentUser?.uid ?? null
@@ -355,8 +356,8 @@ export default function ChatDetailScreen() {
             <View style={{ alignItems: 'center', marginTop: 4, marginBottom: 12 }}>
               <Text
                 style={{
-                  color: 'rgba(242,244,246,0.35)',
-                  fontSize: 10,
+                  color: 'rgba(242,244,246,0.5)',
+                  fontSize: 11,
                   fontWeight: '700',
                   letterSpacing: 1,
                   textTransform: 'uppercase',
@@ -423,7 +424,7 @@ export default function ChatDetailScreen() {
                   : item.content}
               </Text>
               {item.security === 'unverified' && (
-                <Text style={{ color: COLORS.orange, fontSize: 10, marginTop: 3 }}>
+                <Text style={{ color: COLORS.orange, fontSize: 11, marginTop: 3 }}>
                   ⚠️ Sender's key not verified
                 </Text>
               )}
@@ -433,7 +434,7 @@ export default function ChatDetailScreen() {
                     color: isMine
                       ? 'rgba(242,244,246,0.55)'
                       : 'rgba(242,244,246,0.35)',
-                    fontSize: 10,
+                    fontSize: 11,
                     alignSelf: 'flex-end',
                     marginTop: 3,
                   }}
@@ -463,7 +464,7 @@ export default function ChatDetailScreen() {
       {/* Header */}
       <View
         style={{
-          paddingTop: 56,
+          paddingTop: insets.top + 16,
           paddingHorizontal: 14,
           paddingBottom: 12,
           flexDirection: 'row',
@@ -476,6 +477,8 @@ export default function ChatDetailScreen() {
           onPress={() => router.back()}
           hitSlop={12}
           style={{ paddingRight: 10 }}
+          accessibilityRole="button"
+          accessibilityLabel="Back"
         >
           <Text style={{ color: COLORS.fog, fontSize: 22, fontWeight: '300' }}>
             ‹
@@ -487,6 +490,8 @@ export default function ChatDetailScreen() {
           activeOpacity={0.7}
           disabled={!chat}
           onPress={() => setShowInfo(true)}
+          accessibilityRole="button"
+          accessibilityHint={chat?.type === 'DM' ? 'Shows their profile' : 'Shows group info'}
         >
           <Text
             numberOfLines={1}
@@ -523,6 +528,8 @@ export default function ChatDetailScreen() {
             onPress={handleViewOnMap}
             activeOpacity={0.8}
             hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel="View on map"
             style={{
               flexDirection: 'row',
               alignItems: 'center',
@@ -544,7 +551,7 @@ export default function ChatDetailScreen() {
             <Text
               style={{
                 color: COLORS.signal,
-                fontSize: 9,
+                fontSize: 11,
                 fontWeight: '800',
                 letterSpacing: 1,
                 textTransform: 'uppercase',
@@ -629,6 +636,7 @@ export default function ChatDetailScreen() {
             <TouchableOpacity
               onPress={() => chatKeys.acceptKey(uid, key)}
               activeOpacity={0.8}
+              accessibilityRole="button"
               style={{ alignSelf: 'flex-end', marginTop: 8, padding: 4 }}
             >
               <Text style={{ color: COLORS.orange, fontWeight: '700', fontSize: 13 }}>
@@ -660,12 +668,13 @@ export default function ChatDetailScreen() {
             alignItems: 'flex-end',
             gap: 8,
             padding: 12,
-            paddingBottom: 28,
+            paddingBottom: insets.bottom + 12,
             borderTopWidth: 1,
             borderTopColor: 'rgba(255,255,255,0.06)',
           }}
         >
           <TextInput
+            accessibilityLabel="Message"
             value={input}
             onChangeText={setInput}
             placeholder="Message…"
@@ -691,6 +700,7 @@ export default function ChatDetailScreen() {
             onPress={handleSend}
             disabled={!input.trim() || !canSend}
             activeOpacity={0.8}
+            accessibilityRole="button"
             style={{
               height: 40,
               paddingHorizontal: 16,

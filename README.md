@@ -12,6 +12,7 @@ State today: [STATUS.md](STATUS.md).
 Open the Events tab to create an event with a name, start time, and optional details.
 
 - Open events let anyone who can see them join. For private events, the organizer approves each join request.
+- Tap an event to open its page. The organizer can edit it until three hours after the start, and add a header photo.
 - Visible events appear for anyone signed in. Invisible events appear only for the organizer and the @handles entered at creation.
 
 Events use Firestore access controls. Event details are readable by project administrators. Existing encrypted map gatherings still work as before.

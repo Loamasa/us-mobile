@@ -40,6 +40,7 @@ export default function SettingRow({
       onPress={onPress}
       disabled={disabled || !onPress}
       activeOpacity={0.7}
+      accessibilityRole={onPress ? 'button' : undefined}
       className="flex-row items-center px-4 py-3.5"
     >
       {icon ? <View className="w-7 items-center mr-3">{icon}</View> : null}

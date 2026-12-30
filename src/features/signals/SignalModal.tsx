@@ -124,7 +124,12 @@ export default function SignalModal({
               <Text className="text-fog text-xl font-bold">
                 {activeSignal ? 'Update your signal' : 'Send a signal'}
               </Text>
-              <TouchableOpacity onPress={onClose} hitSlop={10}>
+              <TouchableOpacity
+                onPress={onClose}
+                hitSlop={10}
+                accessibilityRole="button"
+                accessibilityLabel="Close"
+              >
                 <Text className="text-fog/50 text-2xl">✕</Text>
               </TouchableOpacity>
             </View>

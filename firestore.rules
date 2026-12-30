@@ -228,23 +228,49 @@ service cloud.firestore {
           && data.location.longitude is number && data.location.longitude >= -180 && data.location.longitude <= 180);
       }
 
+      // The fields the organizer can still change after publishing.
+      function validDetails(data) {
+        return validLocation(data)
+          && data.title is string && data.title.size() > 0 && data.title.size() <= 80
+          && data.details is string && data.details.size() <= 600
+          && data.startsAt is timestamp
+          && data.admission in ['OPEN', 'PRIVATE'];
+      }
+
       allow read: if canSee(resource.data);
       // The organizer can cancel the event. Attendance records are left behind.
       allow delete: if request.auth != null && request.auth.uid == resource.data.creatorId;
       allow create: if request.auth != null
         && request.resource.data.keys().hasOnly(['creatorId', 'title', 'details', 'startsAt', 'admission', 'visible', 'invitedIds', 'location'])
-        && validLocation(request.resource.data)
+        && validDetails(request.resource.data)
         && request.resource.data.creatorId == request.auth.uid
-        && request.resource.data.title is string
-        && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 80
-        && request.resource.data.details is string && request.resource.data.details.size() <= 600
-        && request.resource.data.startsAt is timestamp && request.resource.data.startsAt > request.time
-        && request.resource.data.admission in ['OPEN', 'PRIVATE']
+        && request.resource.data.startsAt > request.time
         && request.resource.data.visible is bool
         && request.resource.data.invitedIds is list
         && (request.resource.data.visible
           ? request.resource.data.invitedIds.size() == 0
           : request.resource.data.invitedIds.size() > 0 && request.resource.data.invitedIds.size() <= 20);
+      // Editing closes with the event. Visibility and invites stay fixed, so
+      // an edit can't cut off people who already joined.
+      allow update: if request.auth != null && request.auth.uid == resource.data.creatorId
+        && request.time < resource.data.startsAt + duration.value(3, 'h')
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'details', 'startsAt', 'admission', 'location'])
+        && validDetails(request.resource.data)
+        && (request.resource.data.startsAt == resource.data.startsAt || request.resource.data.startsAt > request.time);
+
+      // The header photo (see pickEventPhoto.ts), apart from the event so lists don't download it.
+      match /photos/header {
+        function photoEvent() {
+          return get(/databases/$(database)/documents/events/$(eventId)).data;
+        }
+
+        allow get: if canSee(photoEvent());
+        allow delete: if request.auth != null && request.auth.uid == photoEvent().creatorId;
+        allow create, update: if request.auth != null && request.auth.uid == photoEvent().creatorId
+          && request.resource.data.keys().hasOnly(['image'])
+          && request.resource.data.image is string && request.resource.data.image.size() <= 300000
+          && request.resource.data.image.matches('data:image/jpeg;base64,[A-Za-z0-9+/=]+');
+      }
 
       match /attendance/{userId} {
         function event() {

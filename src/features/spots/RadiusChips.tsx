@@ -21,7 +21,7 @@ export default function RadiusChips({ value, onChange }: RadiusChipsProps) {
         <Text
           style={{
             color: 'rgba(242,244,246,0.4)',
-            fontSize: 10,
+            fontSize: 11,
             fontWeight: '800',
             textTransform: 'uppercase',
             letterSpacing: 2,

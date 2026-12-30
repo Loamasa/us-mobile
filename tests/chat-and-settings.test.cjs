@@ -4,7 +4,23 @@ const { readFileSync } = require('node:fs');
 const { runInNewContext } = require('node:vm');
 const ts = require('typescript');
 
+// Layout hooks every screen calls; a test can still pass its own.
+const LAYOUT_MODULES = {
+  'react-native-safe-area-context': {
+    useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+  },
+  '@/components/ui/useTabBarHeight': {
+    __esModule: true,
+    default: () => 80,
+    TAB_BAR_CONTENT_HEIGHT: 60,
+  },
+};
+
 function loadScreen(path, modules) {
+  return loadModule(path, modules).default;
+}
+
+function loadModule(path, modules = {}) {
   const { outputText } = ts.transpileModule(readFileSync(path, 'utf8'), {
     compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.CommonJS },
   });
@@ -15,11 +31,11 @@ function loadScreen(path, modules) {
     __DEV__: false,
     setInterval: () => 1,
     clearInterval() {},
-    require: (id) => modules[id] ?? (
+    require: (id) => modules[id] ?? LAYOUT_MODULES[id] ?? (
       id === 'react/jsx-runtime' ? { jsx: element, jsxs: element } : {}
     ),
   }, { filename: path });
-  return exports.default;
+  return exports;
 }
 
 function findElement(tree, predicate) {
@@ -199,4 +215,71 @@ test('a gathering card only offers chat when the viewer has access', () => {
   const chatLabel = (tree) => findElement(tree, (item) => item.props?.children === 'Open Group Chat');
   assert.equal(chatLabel(BroadcastCard({ broadcast, viewerId: 'late', mode: 'MEMBER' })), undefined);
   assert.ok(chatLabel(BroadcastCard({ broadcast, viewerId: 'early', mode: 'MEMBER', onOpenChat() {} })));
+});
+
+test('the tab bar grows with the phone button bar and keeps a 20 minimum', () => {
+  const heightWith = (bottom) => loadScreen('src/components/ui/useTabBarHeight.ts', {
+    'react-native-safe-area-context': { useSafeAreaInsets: () => ({ bottom }) },
+  })();
+  assert.equal(heightWith(0), 80);
+  assert.equal(heightWith(48), 108);
+});
+
+test('event start time text survives the picker round trip and rejects bad dates', () => {
+  const { parseEventTime, toEventTimeInput } = loadModule('src/features/events/eventTime.ts');
+  assert.equal(toEventTimeInput(parseEventTime('2026-12-24 18:05')), '2026-12-24 18:05');
+  assert.equal(parseEventTime('2026-02-30 10:00'), null);
+  assert.equal(parseEventTime('24/12/2026 18:05'), null);
+});
+
+test('a destructive action runs only after its confirm button', () => {
+  let buttons;
+  let done = 0;
+  const confirmDestructive = loadScreen('src/lib/confirmDestructive.ts', {
+    'react-native': { Platform: { OS: 'android' }, Alert: { alert: (_t, _m, b) => { buttons = b; } } },
+  });
+  confirmDestructive('End broadcast?', 'The pin disappears.', 'End', () => { done += 1; });
+  assert.equal(done, 0);
+  assert.equal(buttons[0].style, 'cancel');
+  buttons[1].onPress();
+  assert.equal(done, 1);
+});
+
+test('a photo from an interrupted event picker never becomes the profile photo', async () => {
+  let pending = { canceled: false, assets: [{ uri: 'file://event.jpg' }] };
+  const stored = new Map([['eventPhotoPickerOpen', '1']]);
+  const image = { saveAsync: async () => ({ base64: 'AAAA' }) };
+  const { pendingAvatar } = loadModule('src/features/profile/pickAvatar.ts', {
+    '@react-native-async-storage/async-storage': {
+      __esModule: true,
+      default: { getItem: async (key) => stored.get(key) ?? null, removeItem: async (key) => { stored.delete(key); } },
+    },
+    // Like Android: reading the waiting photo also clears it.
+    'expo-image-picker': { getPendingResultAsync: async () => { const result = pending; pending = null; return result; } },
+    'expo-image-manipulator': {
+      SaveFormat: { JPEG: 'jpeg' },
+      ImageManipulator: { manipulate: () => ({ resize() {}, renderAsync: async () => image }) },
+    },
+  });
+  assert.equal(await pendingAvatar(), null);
+  assert.equal(stored.size, 0);
+  pending = { canceled: false, assets: [{ uri: 'file://avatar.jpg' }] };
+  assert.equal(await pendingAvatar(), 'data:image/jpeg;base64,AAAA', 'a profile photo is still recovered');
+});
+
+test('editing an event keeps an unchanged start time and can remove the pin', () => {
+  const writes = [];
+  const { updateEvent } = loadModule('src/features/events/events.ts', {
+    'firebase/firestore': {
+      doc: () => 'ref', deleteField: () => 'DELETE', updateDoc: (_ref, data) => writes.push(data),
+      Timestamp: { fromDate: (date) => ({ date }) },
+    },
+  });
+  const fields = { title: 'Fika', details: '', admission: 'OPEN' };
+  const startsAt = new Date();
+  updateEvent('e1', fields);
+  updateEvent('e1', { ...fields, startsAt, location: { latitude: 55.6, longitude: 13 } });
+  assert.equal(JSON.stringify(writes[0]), JSON.stringify({ ...fields, location: 'DELETE' }));
+  assert.equal(writes[1].startsAt.date, startsAt);
+  assert.equal(writes[1].location.latitude, 55.6);
 });

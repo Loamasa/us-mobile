@@ -75,7 +75,8 @@
       "expo-status-bar",
       "@maplibre/maplibre-react-native",
       "./plugins/withMapAssets",
-      "expo-asset"
+      "expo-asset",
+      "@react-native-community/datetimepicker"
     ],
     "extra": {
       "router": {

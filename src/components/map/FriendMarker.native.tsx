@@ -55,7 +55,7 @@ export default function FriendMarker({ entity, onPress }: FriendMarkerProps) {
             }}
           >
             <Text style={{ fontSize: 11 }}>{entity.signal.emoji}</Text>
-            <Text style={{ color: '#F2F4F6', fontSize: 10 }}>{entity.signal.text}</Text>
+            <Text style={{ color: '#F2F4F6', fontSize: 11 }}>{entity.signal.text}</Text>
           </View>
         )}
 
@@ -73,7 +73,7 @@ export default function FriendMarker({ entity, onPress }: FriendMarkerProps) {
         <Text
           style={{
             color: 'rgba(242,244,246,0.7)',
-            fontSize: 10,
+            fontSize: 11,
             marginTop: 3,
             textShadowColor: 'rgba(0,0,0,0.8)',
             textShadowOffset: { width: 0, height: 1 },

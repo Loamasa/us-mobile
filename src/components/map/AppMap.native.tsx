@@ -186,7 +186,7 @@ export default function AppMap({
           {/* OpenStreetMap's licence (ODbL) asks for a visible credit. */}
           <Text
             pointerEvents="none"
-            className="absolute left-2 text-[10px] text-fog/60"
+            className="absolute left-2 text-[11px] text-fog/60"
             style={{ bottom: attributionBottom }}
           >
             {outsideMap ? 'Offline map covers Malmö only · ' : ''}© OpenStreetMap contributors

@@ -4,6 +4,23 @@
 > diet) — STATUS.md now carries only current state. New session entries land HERE; STATUS.md
 > gets the updated state. Entries below the move are verbatim from STATUS.md.
 
+## 2026-12-30 — Event page, editing and header photo
+- **Event page:** `app/event/[eventId].tsx` opens from the Events tab and the map card ("Open event"). It shows the photo, full details, "Show on map", and join status or host controls. Cancel asks in a dialog.
+- **Editing:** the Create event form moved to `src/features/events/EventComposer.tsx` and also edits. An unchanged start time is kept, so a running event can be corrected.
+- **Header photo:** picked from the library, stored apart from the event, deleted with it. A photo from an interrupted event picker is dropped instead of becoming the profile photo.
+- **Fixed:** picking any photo failed in the browser, profile photos included (`height: null` in the resize).
+- **Rules:** host-only event `update` and `photos/header`. Not deployed.
+- **Checks:** typecheck, unit, screen and rules tests, Android bundle export, and a walkthrough in the browser against the local emulators. Not run: a phone or the Android emulator.
+
+## 2026-12-23 — UI review fixes (usability and accessibility)
+- **Review:** every screen checked against the Web Interface Guidelines, mapped to React Native.
+- **Back and confirm:** Android Back now closes Add Friend, New Message, the onboarding spot sheet and My Spots (form → list → closed). End broadcast, clearing a signal and ignoring a friend request ask first (`src/lib/confirmDestructive.ts`, moved out of `ChatInfoSheet`). Failed signal clear, broadcast decline and broadcast end now show an alert.
+- **Labels:** map buttons, back and close buttons, text inputs, settings rows and switches have screen-reader labels and roles. Small My Spots buttons got a 48 dp touch area.
+- **Text:** loading labels use "…", event times drop the seconds, chat times follow the phone's clock style. Text under 11 px raised to 11; hint text at 25–35 % fog raised to 50 % (about 4.9:1).
+- **Layout:** headers, the tab bar, map overlays and the chat input use safe-area insets ([decision](decisions.md)).
+- **Events:** native date and time pickers on Android; the pin shows the found address instead of coordinates ([decisions](decisions.md)).
+- **Checks:** typecheck, 93 unit tests, Android and web bundle exports, `expo-doctor` (same single version-mismatch warning as before). Not run: a device or emulator.
+
 ## 2026-12-19 — M2: map colours from the design system
 - **Colours:** `scripts/build-map.cjs` builds the map style from the `tailwind.config.js` palette instead of the stock Protomaps dark colours. Only colours changed in `src/config/mapStyle.json`.
 - **Contrast:** street labels 2.1:1 → 5.8:1. Blue markers on water 2.4:1 → 3.3:1. `tests/map-style.test.cjs` guards both.

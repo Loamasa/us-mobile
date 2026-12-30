@@ -20,7 +20,7 @@ Contact for anything in this notice: **pal.schakonat@gmail.com**.
 - **Messages**: your chats and group chats.
 - **Connections**: your friends and friend requests.
 - **Gatherings**: pins you create or join, and who is invited.
-- **Scheduled events**: title, details, start time, any map location you add, invitations, and attendance. Signed-in users can see visible events. For invisible events, the event is visible to the organizer and invitees. Each attendance record is visible to the attendee and organizer.
+- **Scheduled events**: title, details, start time, any map location or header photo you add, invitations, and attendance. Signed-in users can see visible events. For invisible events, the event is visible to the organizer and invitees. Each attendance record is visible to the attendee and organizer.
 
 ## Location — the important part
 
@@ -42,7 +42,7 @@ phone, old messages and spots **cannot be recovered**.
 
 We can still see what the service needs to work: your display name, handle,
 bio and profile photo, who is friends and in which chat, and when things happen (not what was said).
-Scheduled event data, including any map location you add, is stored in Firebase without end-to-end encryption and can be accessed by project administrators.
+Scheduled event data, including any map location or header photo you add, is stored in Firebase without end-to-end encryption and can be accessed by project administrators.
 The encryption has not been independently audited yet.
 
 ## Where it lives

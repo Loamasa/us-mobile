@@ -11,6 +11,7 @@ import {
   Share,
 } from 'react-native';
 import { useRouter } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { onAuthStateChanged } from 'firebase/auth';
 import {
   collection,
@@ -58,6 +59,8 @@ import {
   CheckIcon,
 } from '@/components/ui/icons';
 import { COLORS } from '@/config/constants';
+import useTabBarHeight from '@/components/ui/useTabBarHeight';
+import confirmDestructive from '@/lib/confirmDestructive';
 import errorMessage from '@/lib/errorMessage';
 
 type ChatRow = {
@@ -104,6 +107,8 @@ function isUnread(
 
 export default function ChatsScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const tabBarHeight = useTabBarHeight();
   const [userId, setUserId] = useState<string | undefined>(
     auth.currentUser?.uid
   );
@@ -416,17 +421,25 @@ export default function ChatsScreen() {
     }
   };
 
-  const handleReject = async (request: FriendRequest) => {
+  const handleReject = (request: FriendRequest) => {
     if (!userId) return;
-    try {
-      await rejectFriendRequest(userId, request.id);
-    } catch (e) {
-      console.error('rejectFriendRequest failed', e);
-      Alert.alert(
-        'Could not ignore',
-        errorMessage(e, 'Check your connection and try again.')
-      );
-    }
+    const name = profiles[request.fromUserId]?.displayName ?? 'this person';
+    confirmDestructive(
+      'Ignore request?',
+      `The request from ${name} disappears. They won't be told.`,
+      'Ignore',
+      async () => {
+        try {
+          await rejectFriendRequest(userId, request.id);
+        } catch (e) {
+          console.error('rejectFriendRequest failed', e);
+          Alert.alert(
+            'Could not ignore',
+            errorMessage(e, 'Check your connection and try again.')
+          );
+        }
+      }
+    );
   };
 
   const openCompose = () => {
@@ -434,6 +447,12 @@ export default function ChatsScreen() {
     setSelectedFriendIds([]);
     setComposeSearch('');
     setShowComposeModal(true);
+  };
+
+  const closeAddFriend = () => {
+    setShowAddModal(false);
+    setHandleInput('');
+    setAddError('');
   };
 
   const closeCompose = () => {
@@ -483,7 +502,7 @@ export default function ChatsScreen() {
   };
 
   return (
-    <View className="flex-1 bg-void pt-16 px-4">
+    <View className="flex-1 bg-void px-4" style={{ paddingTop: insets.top + 16 }}>
       {/* Header */}
       <View className="flex-row items-center justify-between mb-4 px-1">
         <Text className="text-fog text-2xl font-bold">Chats</Text>
@@ -535,6 +554,7 @@ export default function ChatsScreen() {
       >
         <SearchIcon size={16} color="#6B7280" />
         <TextInput
+          accessibilityLabel="Search chats"
           style={{ flex: 1, color: '#F2F4F6', fontSize: 15 }}
           placeholder="Search chats…"
           placeholderTextColor="rgba(242,244,246,0.3)"
@@ -573,12 +593,16 @@ export default function ChatsScreen() {
                 <TouchableOpacity
                   className="bg-mint/20 rounded-lg px-3 py-2 mr-2"
                   onPress={() => handleAccept(req)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Accept request from ${profile?.displayName ?? 'unknown'}`}
                 >
                   <Text className="text-mint text-xs font-semibold">Accept</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   className="bg-glass border border-glass-border rounded-lg px-3 py-2"
                   onPress={() => handleReject(req)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Ignore request from ${profile?.displayName ?? 'unknown'}`}
                 >
                   <Text className="text-fog/50 text-xs">Ignore</Text>
                 </TouchableOpacity>
@@ -601,7 +625,7 @@ export default function ChatsScreen() {
           <Text className="text-fog/40 text-base text-center mt-4">
             {searchQuery ? 'No matches found' : 'No chats yet'}
           </Text>
-          <Text className="text-fog/25 text-sm text-center mt-1 mb-4 px-8">
+          <Text className="text-fog/50 text-sm text-center mt-1 mb-4 px-8">
             {searchQuery
               ? 'Try a different search'
               : friends.length > 0
@@ -630,10 +654,11 @@ export default function ChatsScreen() {
           data={filteredChats}
           keyExtractor={(item) => item.chat.id}
           showsVerticalScrollIndicator={false}
-          contentContainerClassName="pb-24"
+          contentContainerStyle={{ paddingBottom: tabBarHeight + 16 }}
           renderItem={({ item }) => (
             <Pressable
               onPress={() => router.push(`/chat/${item.chat.id}`)}
+              accessibilityRole="button"
               style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
             >
               <GlassCard className="mb-2 flex-row items-center">
@@ -684,7 +709,7 @@ export default function ChatsScreen() {
                         <Text
                           style={{
                             color: COLORS.signal,
-                            fontSize: 9,
+                            fontSize: 11,
                             fontWeight: '800',
                             letterSpacing: 0.5,
                           }}
@@ -714,7 +739,7 @@ export default function ChatsScreen() {
                         }}
                       >
                         {item.presence.emoji ? (
-                          <Text style={{ fontSize: 9 }}>
+                          <Text style={{ fontSize: 11 }}>
                             {item.presence.emoji}
                           </Text>
                         ) : null}
@@ -725,7 +750,7 @@ export default function ChatsScreen() {
                               item.presence.kind === 'cluster'
                                 ? COLORS.signal
                                 : COLORS.fog,
-                            fontSize: 9,
+                            fontSize: 11,
                             fontWeight: '800',
                             letterSpacing: 0.5,
                           }}
@@ -749,7 +774,12 @@ export default function ChatsScreen() {
       )}
 
       {/* Add Friend modal (by handle) */}
-      <Modal visible={showAddModal} transparent animationType="slide">
+      <Modal
+        visible={showAddModal}
+        transparent
+        animationType="slide"
+        onRequestClose={closeAddFriend}
+      >
         <View className="flex-1 justify-end">
           {addSuccess ? (
             <View className="bg-void border-t border-glass-border rounded-t-3xl p-6 items-center">
@@ -769,6 +799,7 @@ export default function ChatsScreen() {
             <View className="bg-glass border border-glass-border rounded-2xl px-4 py-4 flex-row items-center mb-4">
               <Text className="text-fog/50 text-lg mr-1">@</Text>
               <TextInput
+                accessibilityLabel="Friend's handle"
                 className="flex-1 text-fog text-lg"
                 placeholder="theirhandle"
                 placeholderTextColor="rgba(242,244,246,0.3)"
@@ -802,11 +833,8 @@ export default function ChatsScreen() {
             <View className="flex-row gap-3">
               <TouchableOpacity
                 className="flex-1 rounded-2xl py-4 items-center border border-glass-border"
-                onPress={() => {
-                  setShowAddModal(false);
-                  setHandleInput('');
-                  setAddError('');
-                }}
+                onPress={closeAddFriend}
+                accessibilityRole="button"
               >
                 <Text className="text-fog/50 font-semibold">Cancel</Text>
               </TouchableOpacity>
@@ -814,6 +842,7 @@ export default function ChatsScreen() {
                 className={`flex-1 rounded-2xl py-4 items-center ${addLoading ? 'bg-signal/50' : 'bg-signal'}`}
                 onPress={handleAddFriend}
                 disabled={addLoading}
+                accessibilityRole="button"
               >
                 <Text className="text-fog font-semibold">
                   {addLoading ? 'Sending…' : 'Send Request'}
@@ -826,7 +855,12 @@ export default function ChatsScreen() {
       </Modal>
 
       {/* Compose modal (new DM / new group) */}
-      <Modal visible={showComposeModal} transparent animationType="slide">
+      <Modal
+        visible={showComposeModal}
+        transparent
+        animationType="slide"
+        onRequestClose={closeCompose}
+      >
         <View className="flex-1 justify-end">
           <View
             style={{
@@ -844,7 +878,12 @@ export default function ChatsScreen() {
             {/* Header */}
             <View className="flex-row items-center justify-between mb-4">
               <Text className="text-fog text-xl font-bold">New Message</Text>
-              <TouchableOpacity onPress={closeCompose} hitSlop={10}>
+              <TouchableOpacity
+                onPress={closeCompose}
+                hitSlop={10}
+                accessibilityRole="button"
+                accessibilityLabel="Close"
+              >
                 <XIcon size={20} color="rgba(242,244,246,0.5)" />
               </TouchableOpacity>
             </View>
@@ -853,12 +892,14 @@ export default function ChatsScreen() {
             <View className="flex-row flex-wrap items-center mb-3" style={{ gap: 6 }}>
               <Text className="text-fog/40 text-sm font-semibold mr-1">To:</Text>
               {selectedFriendIds.length === 0 ? (
-                <Text className="text-fog/25 text-sm">Select friends below</Text>
+                <Text className="text-fog/50 text-sm">Select friends below</Text>
               ) : (
                 selectedFriendIds.map((id) => (
                   <TouchableOpacity
                     key={id}
                     onPress={() => toggleSelectedFriend(id)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Remove ${profiles[id]?.displayName ?? 'recipient'}`}
                     className="flex-row items-center bg-signal/15 border border-signal/40 rounded-full px-3 py-1.5"
                     style={{ gap: 6 }}
                   >
@@ -874,6 +915,7 @@ export default function ChatsScreen() {
             {/* Group name — appears once it's a group (2+ recipients) */}
             {selectedFriendIds.length >= 2 && (
               <TextInput
+                accessibilityLabel="Group name"
                 value={groupName}
                 onChangeText={setGroupName}
                 placeholder="Group name (optional)"
@@ -909,6 +951,7 @@ export default function ChatsScreen() {
             >
               <SearchIcon size={14} color="#6B7280" />
               <TextInput
+                accessibilityLabel="Search friends"
                 style={{ flex: 1, color: COLORS.fog, fontSize: 14 }}
                 placeholder="Search friends"
                 placeholderTextColor="rgba(242,244,246,0.3)"
@@ -944,6 +987,8 @@ export default function ChatsScreen() {
                     // get dropped on native (rows rendered stacked on device).
                     <Pressable
                       onPress={() => toggleSelectedFriend(item.friend.userId)}
+                      accessibilityRole="checkbox"
+                      accessibilityState={{ checked: selected }}
                       style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
                     >
                     <View
@@ -1004,6 +1049,7 @@ export default function ChatsScreen() {
               <TouchableOpacity
                 onPress={handleComposeSubmit}
                 disabled={composeBusy || selectedFriendIds.length === 0}
+                accessibilityRole="button"
                 style={{
                   backgroundColor:
                     composeBusy || selectedFriendIds.length === 0

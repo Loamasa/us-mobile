@@ -237,7 +237,7 @@ export default function SpotsScreen() {
           You stay in control: switch spots on or off, give them weekly hours,
           or go ghost mode to disappear completely — anytime.
         </Text>
-        <Text className="text-mint text-[10px] font-bold uppercase tracking-widest">
+        <Text className="text-mint text-[11px] font-bold uppercase tracking-widest">
           Tap the map to place a spot · {spots.length}/{MAX_ONBOARDING_SPOTS}
         </Text>
       </View>
@@ -283,6 +283,8 @@ export default function SpotsScreen() {
           className="absolute bottom-3 right-3 w-11 h-11 rounded-full bg-void/70 border border-glass-border items-center justify-center"
           onPress={handleMyLocation}
           activeOpacity={0.8}
+          accessibilityRole="button"
+          accessibilityLabel="Center on my location"
         >
           <NavigationIcon size={18} color="#F2F4F6" />
         </TouchableOpacity>
@@ -292,7 +294,7 @@ export default function SpotsScreen() {
       {spots.length > 0 && (
         <ScrollView
           horizontal
-          className="px-4 py-3"
+          className="grow-0 px-4 py-3"
           showsHorizontalScrollIndicator={false}
         >
           {spots.map((spot, i) => (
@@ -303,7 +305,7 @@ export default function SpotsScreen() {
             >
               <Text className="text-lg mr-2">{spot.emoji}</Text>
               <Text className="text-fog text-sm">{spot.name}</Text>
-              <Text className="text-fog/30 text-xs ml-2">✕</Text>
+              <Text className="text-fog/50 text-xs ml-2">✕</Text>
             </TouchableOpacity>
           ))}
         </ScrollView>
@@ -334,7 +336,12 @@ export default function SpotsScreen() {
       </View>
 
       {/* Add Spot Modal — full My Spots capabilities (radius + weekly hours) */}
-      <Modal visible={showModal} transparent animationType="slide">
+      <Modal
+        visible={showModal}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setShowModal(false)}
+      >
         <KeyboardAvoidingView
           behavior="padding"
           style={{ flex: 1, justifyContent: 'flex-end' }}

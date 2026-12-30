@@ -35,8 +35,9 @@ export default function PrivacySettingsScreen() {
     }
   };
 
-  const renderSwitch = (key: keyof UserSettings, value: boolean) => (
+  const renderSwitch = (key: keyof UserSettings, value: boolean, label: string) => (
     <Switch
+      accessibilityLabel={label}
       value={value}
       onValueChange={(v) => update(key, v)}
       trackColor={{ false: '#333', true: COLORS.signal }}
@@ -65,7 +66,8 @@ export default function PrivacySettingsScreen() {
               }
               right={renderSwitch(
                 'globalLocationSharing',
-                profile.settings.globalLocationSharing
+                profile.settings.globalLocationSharing,
+                'Location sharing'
               )}
             />
           </SettingsGroup>
@@ -76,7 +78,8 @@ export default function PrivacySettingsScreen() {
               subtitle="Let others send you friend requests"
               right={renderSwitch(
                 'allowFriendRequests',
-                profile.settings.allowFriendRequests
+                profile.settings.allowFriendRequests,
+                'Allow friend requests'
               )}
             />
             {/* "Show Online Status" is deliberately NOT rendered: no presence

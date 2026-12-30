@@ -26,24 +26,7 @@ import {
 import { COLORS } from '@/config/constants';
 import type { ChatSummary, LocationPresence, UserProfile } from '@/types';
 import errorMessage from '@/lib/errorMessage';
-
-// RNW's Alert.alert is a NO-OP — a destructive action confirmed via Alert
-// silently does nothing on web. Browser builds fall back to window.confirm.
-function confirmDestructive(
-  title: string,
-  message: string,
-  confirmLabel: string,
-  onConfirm: () => void
-) {
-  if (Platform.OS === 'web') {
-    if (window.confirm(`${title}\n\n${message}`)) onConfirm();
-    return;
-  }
-  Alert.alert(title, message, [
-    { text: 'Cancel', style: 'cancel' },
-    { text: confirmLabel, style: 'destructive', onPress: onConfirm },
-  ]);
-}
+import confirmDestructive from '@/lib/confirmDestructive';
 
 interface ChatInfoSheetProps {
   visible: boolean;
@@ -360,6 +343,8 @@ export default function ChatInfoSheet({
                 onPress={() => setProfileId(null)}
                 hitSlop={10}
                 style={{ padding: 2 }}
+                accessibilityRole="button"
+                accessibilityLabel="Back"
               >
                 <ArrowLeftIcon size={18} color="rgba(242,244,246,0.6)" />
               </TouchableOpacity>
@@ -372,7 +357,13 @@ export default function ChatInfoSheet({
               </View>
             )}
             <View style={{ flex: 1 }} />
-            <TouchableOpacity onPress={onClose} hitSlop={10} style={{ padding: 2 }}>
+            <TouchableOpacity
+              onPress={onClose}
+              hitSlop={10}
+              style={{ padding: 2 }}
+              accessibilityRole="button"
+              accessibilityLabel="Close"
+            >
               <XIcon size={18} color="rgba(242,244,246,0.5)" />
             </TouchableOpacity>
           </View>

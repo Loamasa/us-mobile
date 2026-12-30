@@ -114,13 +114,13 @@ function SlideConnection({ onNext }: { onNext: () => void }) {
             className="absolute -top-2 -right-10 bg-white px-2 py-1 rounded-full border border-white"
             style={{ transform: [{ rotate: '12deg' }] }}
           >
-            <Text className="text-black text-[10px] font-bold">NO ADS</Text>
+            <Text className="text-black text-[11px] font-bold">NO ADS</Text>
           </View>
           <View
             className="absolute -bottom-2 -left-10 bg-white px-2 py-1 rounded-full border border-white"
             style={{ transform: [{ rotate: '-12deg' }] }}
           >
-            <Text className="text-black text-[10px] font-bold">NO BOTS</Text>
+            <Text className="text-black text-[11px] font-bold">NO BOTS</Text>
           </View>
         </View>
       </View>

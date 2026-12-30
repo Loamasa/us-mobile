@@ -31,7 +31,7 @@ export default function PrivacyNoticeScreen() {
       </Section>
 
       <Section title="Scheduled events">
-        {'We store the title, details, start time, any map location you add, invitations, and attendance. Signed-in users can see visible events. For invisible events, the event is visible to the organizer and invitees. Each attendance record is visible to the attendee and organizer. Scheduled event data is stored in Firebase without end-to-end encryption and can be accessed by project administrators.'}
+        {'We store the title, details, start time, any map location or header photo you add, invitations, and attendance. Signed-in users can see visible events. For invisible events, the event is visible to the organizer and invitees. Each attendance record is visible to the attendee and organizer. Scheduled event data is stored in Firebase without end-to-end encryption and can be accessed by project administrators.'}
       </Section>
 
       <Section title="Location — the important part">

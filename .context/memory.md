@@ -20,6 +20,7 @@
 - `locations/{uid}` — `envelope` (sealed position + spot), friends-only read, `expireAt` +24h
 - `publicKeys/{uid}` — encryption public key, get-only, owner writes
 - `handles/{handle}` — unique handle lookup
+- `events/{id}` (+ `/attendance/{uid}`, `/photos/header`) — not encrypted
 - `chats/{chatId}` (+ `/messages/{id}`) · `broadcasts/{id}` (gatherings)
 
 ## Build / deps
@@ -64,6 +65,9 @@
 - **Privacy rules**: fake friendship + creator rewrite blocked, tested on emulator, deployed to `us-v1-ff6b3` 2026-11-25, no outside audit.
 - Two phones on dev build: both auto-sign-in as `dev-user` → phone B: Settings → Developer → Switch Account.
 - Seed timestamps go stale after 5 min → `npm run freshen`.
+- **`context.resize({ width, height: null })` fails on web** (2026-12-30): `expo-image-manipulator` reads null as height 0 there. Leave the key out; the ratio is kept on every platform.
+- **Android hands an interrupted photo pick to whoever asks first** (`getPendingResultAsync`): a new picker must set a marker like `EVENT_PICKER_KEY`, or the Account screen saves its photo as the profile photo.
+- **Screen tests mock default imports with `__esModule: true`**: `tests/chat-and-settings.test.cjs` transpiles with TypeScript's `__importDefault`, so a mock `{ default: fn }` without `__esModule` gets wrapped again and `default` is not a function. Layout hooks every screen uses (`useSafeAreaInsets`, `useTabBarHeight`) are pre-mocked in `LAYOUT_MODULES`.
 
 ## Encryption
 - User content only exists as envelopes in Firestore; `src/lib/firestore.ts` decodes, screens see plain values. Rules refuse plain text, so new stored text must go through `sealValue`/`openValue`.
@@ -101,6 +105,7 @@
 - Floating glass tab bar (~80px, absolute): scroll screens `pb-24`, bottom controls `bottom ≥ 96`. Don't import `useBottomTabBarHeight`.
 - Settings = tab list + full-screen routes in `app/settings/*` (outside `(tabs)`). No `settings/index.tsx`.
 - RN-web: `Modal animationType="slide"` never closes → `'none'` on web. `Alert.alert` is no-op on web → `window.confirm` fallback for destructive actions. Close modals BEFORE `router.push`.
+- **RN `Modal` needs `onRequestClose`**: without it Android Back does nothing while the sheet is open. Full-screen modals with their own sub-views pop one level per Back (My Spots: form → list → closed).
 
 ## Map / presence
 - Named group pins (`src/features/map/groupPins.ts`): members together → decorate live cluster; apart → pin at `fixedLocation`. Proximity wins. Fixed pins don't absorb visible members.

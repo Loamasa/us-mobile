@@ -41,7 +41,7 @@ export default function EventMarker({ event, onPress }: EventMarkerProps) {
             paddingVertical: 2,
           }}
         >
-          <Text style={{ color: '#0F1115', fontSize: 8, fontWeight: '800', letterSpacing: 0.5 }}>
+          <Text style={{ color: '#0F1115', fontSize: 11, fontWeight: '800', letterSpacing: 0.5 }}>
             {date.toUpperCase()}
           </Text>
         </View>

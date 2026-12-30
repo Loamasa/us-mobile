@@ -101,7 +101,7 @@ export default function SignInScreen() {
   return (
     <AuthLayout
       accent="signal"
-      ctaLabel={loading ? 'Signing in...' : 'Sign In'}
+      ctaLabel={loading ? 'Signing in…' : 'Sign In'}
       onCta={handleSignIn}
       ctaDisabled={loading}
     >
@@ -130,6 +130,7 @@ export default function SignInScreen() {
         >
           <UserIcon size={20} color="#6B7280" />
           <TextInput
+            accessibilityLabel="Account ID"
             className="flex-1 text-fog text-lg"
             placeholder="tester01"
             placeholderTextColor="rgba(242, 244, 246, 0.3)"
@@ -154,6 +155,7 @@ export default function SignInScreen() {
         >
           <ShieldIcon size={20} color="#6B7280" />
           <TextInput
+            accessibilityLabel="Password"
             className="flex-1 text-fog text-lg"
             placeholder="••••••••"
             placeholderTextColor="rgba(242, 244, 246, 0.3)"
@@ -166,7 +168,7 @@ export default function SignInScreen() {
           />
         </View>
 
-        <Text className="text-fog/30 text-xs mt-4">
+        <Text className="text-fog/50 text-xs mt-4">
           You can change your display name anytime in Settings → My Account.
         </Text>
 
@@ -180,7 +182,7 @@ export default function SignInScreen() {
             <Text className="text-fog/70 text-sm font-bold uppercase tracking-[2px]">
               Continue as guest
             </Text>
-            <Text className="text-fog/30 text-[10px] mt-1">
+            <Text className="text-fog/50 text-[11px] mt-1">
               No password. Signing out deletes access to this account.
             </Text>
           </Pressable>

@@ -9,6 +9,7 @@ import {
   Platform,
 } from 'react-native';
 import { useRouter } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { signOut, onAuthStateChanged } from 'firebase/auth';
 import * as Application from 'expo-application';
 import Constants from 'expo-constants';
@@ -21,6 +22,7 @@ import UserAvatar from '@/components/UserAvatar';
 import MySpotsModal from '@/features/spots/MySpotsModal';
 import SettingsGroup from '@/components/settings/SettingsGroup';
 import SettingRow from '@/components/settings/SettingRow';
+import useTabBarHeight from '@/components/ui/useTabBarHeight';
 import {
   UserIcon,
   ShieldIcon,
@@ -33,6 +35,8 @@ import {
 
 export default function SettingsScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const tabBarHeight = useTabBarHeight();
   const [userId, setUserId] = useState<string | undefined>(auth.currentUser?.uid);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [spots, setSpots] = useState<UserSpot[]>([]);
@@ -109,7 +113,11 @@ export default function SettingsScreen() {
   };
 
   return (
-    <ScrollView className="flex-1 bg-void" contentContainerClassName="px-4 pt-16 pb-24">
+    <ScrollView
+      className="flex-1 bg-void"
+      contentContainerClassName="px-4"
+      contentContainerStyle={{ paddingTop: insets.top + 16, paddingBottom: tabBarHeight + 16 }}
+    >
       <Text className="text-fog text-2xl font-bold mb-6 px-2">Settings</Text>
 
       {/* Profile card — tap to edit */}
@@ -201,7 +209,7 @@ export default function SettingsScreen() {
       </SettingsGroup>
 
       {/* Version footer — testers quote this in bug reports */}
-      <Text className="text-fog/25 text-xs text-center mt-6">
+      <Text className="text-fog/50 text-xs text-center mt-6">
         us v{appVersion}
         {buildNumber ? ` (build ${buildNumber})` : ''} · {jsBuild}
       </Text>

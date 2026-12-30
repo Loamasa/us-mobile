@@ -65,6 +65,8 @@ export default function ActiveSignalHUD({ signal, onClear, onEdit }: ActiveSigna
                 onPress={onEdit}
                 disabled={!onEdit}
                 activeOpacity={0.7}
+                accessibilityRole="button"
+                accessibilityLabel={`Edit signal: ${signal.text}, ${timeLeft}`}
                 style={{
                     flexDirection: 'row',
                     alignItems: 'center',
@@ -85,7 +87,7 @@ export default function ActiveSignalHUD({ signal, onClear, onEdit }: ActiveSigna
                         <Text
                             style={{
                                 color: '#F472B6',
-                                fontSize: 9,
+                                fontSize: 11,
                                 fontWeight: '700',
                                 textTransform: 'uppercase',
                                 letterSpacing: 0.5,
@@ -100,6 +102,9 @@ export default function ActiveSignalHUD({ signal, onClear, onEdit }: ActiveSigna
             {/* Clear button */}
             <TouchableOpacity
                 onPress={onClear}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel="Clear signal"
                 style={{
                     width: 32,
                     height: 32,

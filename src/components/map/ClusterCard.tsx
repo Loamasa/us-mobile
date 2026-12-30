@@ -3,6 +3,7 @@ import { BlurView } from 'expo-blur';
 import UserAvatar from '@/components/UserAvatar';
 import { XIcon } from '@/components/ui/icons';
 import { COLORS } from '@/config/constants';
+import useTabBarHeight from '@/components/ui/useTabBarHeight';
 import type { MapEntity } from '@/types';
 
 interface ClusterCardProps {
@@ -18,6 +19,7 @@ export default function ClusterCard({
   onClose,
   onOpenGroupChat,
 }: ClusterCardProps) {
+  const tabBarHeight = useTabBarHeight();
   const friends = entity.friends;
   const count = friends.length;
   const named = !!entity.groupChat;
@@ -40,7 +42,7 @@ export default function ClusterCard({
         position: 'absolute',
         left: 16,
         right: 16,
-        bottom: 96,
+        bottom: tabBarHeight + 16,
         alignItems: 'center',
         zIndex: 60,
       }}
@@ -95,7 +97,7 @@ export default function ClusterCard({
             <Text
               style={{
                 color: COLORS.signal,
-                fontSize: 9,
+                fontSize: 11,
                 fontWeight: '900',
                 letterSpacing: 1,
               }}
@@ -154,7 +156,7 @@ export default function ClusterCard({
                 justifyContent: 'center',
               }}
             >
-              <Text style={{ color: COLORS.fog, fontSize: 10, fontWeight: '700' }}>
+              <Text style={{ color: COLORS.fog, fontSize: 11, fontWeight: '700' }}>
                 +{overflow}
               </Text>
             </View>

@@ -4,6 +4,7 @@ import { BlurView } from 'expo-blur';
 import UserAvatar from '@/components/UserAvatar';
 import { XIcon } from '@/components/ui/icons';
 import { COLORS } from '@/config/constants';
+import useTabBarHeight from '@/components/ui/useTabBarHeight';
 import { onLocation, onUserProfile } from '@/lib/firestore';
 import { haversineDistance } from '@/utils/distance';
 import type { Broadcast, LocationPresence, UserProfile } from '@/types';
@@ -52,6 +53,7 @@ export default function BroadcastCard({
   onDecline,
   onEnd,
 }: BroadcastCardProps) {
+  const tabBarHeight = useTabBarHeight();
   const [profiles, setProfiles] = useState<Record<string, UserProfile>>({});
   const [presence, setPresence] = useState<Record<string, LocationPresence>>({});
   const [now, setNow] = useState(new Date());
@@ -134,7 +136,7 @@ export default function BroadcastCard({
         position: 'absolute',
         left: 16,
         right: 16,
-        bottom: 96,
+        bottom: tabBarHeight + 16,
         alignItems: 'center',
         zIndex: 60,
       }}
@@ -190,7 +192,7 @@ export default function BroadcastCard({
             <Text
               style={{
                 color: COLORS.rose,
-                fontSize: 9,
+                fontSize: 11,
                 fontWeight: '900',
                 letterSpacing: 1,
               }}
@@ -251,7 +253,7 @@ export default function BroadcastCard({
                 justifyContent: 'center',
               }}
             >
-              <Text style={{ color: COLORS.fog, fontSize: 10, fontWeight: '700' }}>
+              <Text style={{ color: COLORS.fog, fontSize: 11, fontWeight: '700' }}>
                 +{overflow}
               </Text>
             </View>

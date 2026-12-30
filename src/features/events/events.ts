@@ -1,6 +1,6 @@
 import {
-  addDoc, and, collection, deleteDoc, doc, getDoc, limit, onSnapshot, or, orderBy, query, setDoc,
-  Timestamp, updateDoc, where, type Unsubscribe,
+  addDoc, and, collection, deleteDoc, deleteField, doc, getDoc, limit, onSnapshot, or, orderBy, query, setDoc,
+  Timestamp, updateDoc, where, writeBatch, type Unsubscribe,
 } from 'firebase/firestore';
 import { db } from '@/config/firebase';
 import { EVENT_PIN_GRACE_MS, eventClosesAt } from './eventPins';
@@ -55,6 +55,42 @@ export async function createEvent(creatorId: string, draft: EventDraft, inviteHa
     invitedIds: [...new Set(invitedIds)],
     startsAt: Timestamp.fromDate(draft.startsAt),
   });
+}
+
+/** Without `startsAt` the stored start time stays. Without `location` the map pin is removed. */
+export function updateEvent(
+  eventId: string,
+  { title, details, admission, startsAt, location }: Omit<EventDraft, 'visible' | 'startsAt'> & { startsAt?: Date },
+) {
+  return updateDoc(doc(db, 'events', eventId), {
+    title,
+    details,
+    admission,
+    location: location ? { latitude: location.latitude, longitude: location.longitude } : deleteField(),
+    ...(startsAt && { startsAt: Timestamp.fromDate(startsAt) }),
+  });
+}
+
+/** One event, live. Null once it no longer exists; onError when it can't be read (also after a cancel). */
+export function onEvent(
+  eventId: string, onChange: (event: Event | null) => void, onError: () => void,
+): Unsubscribe {
+  return onSnapshot(doc(db, 'events', eventId), (snapshot) => {
+    onChange(snapshot.exists() ? { ...snapshot.data(), id: snapshot.id } as Event : null);
+  }, onError);
+}
+
+// Kept apart from the event so lists and the map don't download it.
+const headerPhoto = (eventId: string) => doc(db, 'events', eventId, 'photos', 'header');
+
+export function onEventPhoto(
+  eventId: string, onChange: (image: string | null) => void, onError: () => void,
+): Unsubscribe {
+  return onSnapshot(headerPhoto(eventId), (snapshot) => onChange(snapshot.data()?.image ?? null), onError);
+}
+
+export function setEventPhoto(eventId: string, image: string | null) {
+  return image === null ? deleteDoc(headerPhoto(eventId)) : setDoc(headerPhoto(eventId), { image });
 }
 
 export type EventWhen = 'UPCOMING' | 'PAST';
@@ -117,7 +153,10 @@ export function joinEvent(event: Event, userId: string) {
 }
 
 export function cancelEvent(eventId: string) {
-  return deleteDoc(doc(db, 'events', eventId));
+  const batch = writeBatch(db);
+  batch.delete(headerPhoto(eventId));
+  batch.delete(doc(db, 'events', eventId));
+  return batch.commit();
 }
 
 export function answerEventRequest(eventId: string, userId: string, accept: boolean) {

@@ -64,7 +64,7 @@ export default function PermissionsScreen() {
             activeOpacity={0.8}
           >
             <Text className="text-black font-bold text-lg">
-              {loading ? 'Requesting...' : 'Allow Location'}
+              {loading ? 'Requesting…' : 'Allow Location'}
             </Text>
           </TouchableOpacity>
 
@@ -79,7 +79,7 @@ export default function PermissionsScreen() {
       <View className="items-center pb-6">
         <View className="flex-row items-center gap-2 bg-glass border border-glass-border px-4 py-2 rounded-full">
           <ShieldIcon size={14} color={COLORS.mint} />
-          <Text className="text-fog/50 text-[10px] font-bold">
+          <Text className="text-fog/50 text-[11px] font-bold">
             CONTROL LOCATION SHARING IN SETTINGS
           </Text>
         </View>

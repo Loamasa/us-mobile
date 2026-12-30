@@ -2,6 +2,7 @@ import { View, Text, TouchableOpacity, Pressable } from 'react-native';
 import { BlurView } from 'expo-blur';
 import { XIcon } from '@/components/ui/icons';
 import { COLORS, LOCATION_STALE_MS } from '@/config/constants';
+import useTabBarHeight from '@/components/ui/useTabBarHeight';
 import type { MapEntity } from '@/types';
 
 interface FriendCardProps {
@@ -20,6 +21,7 @@ function formatAge(ms: number): string {
 }
 
 export default function FriendCard({ entity, onClose, onMessage }: FriendCardProps) {
+  const tabBarHeight = useTabBarHeight();
   const friend = entity.friends[0];
   if (!friend) return null;
 
@@ -42,7 +44,7 @@ export default function FriendCard({ entity, onClose, onMessage }: FriendCardPro
         position: 'absolute',
         left: 16,
         right: 16,
-        bottom: 96,
+        bottom: tabBarHeight + 16,
         alignItems: 'center',
         zIndex: 60,
       }}
@@ -149,7 +151,7 @@ export default function FriendCard({ entity, onClose, onMessage }: FriendCardPro
         <Text
           style={{
             color: statusColor,
-            fontSize: 10,
+            fontSize: 11,
             fontWeight: '800',
             letterSpacing: 1.2,
             marginBottom: 12,

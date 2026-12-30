@@ -25,7 +25,7 @@ export default function ScheduleFields({ value, onChange }: ScheduleFieldsProps)
       <Text
         style={{
           color: 'rgba(242,244,246,0.4)',
-          fontSize: 10,
+          fontSize: 11,
           fontWeight: '800',
           textTransform: 'uppercase',
           letterSpacing: 2,
@@ -121,7 +121,7 @@ export default function ScheduleFields({ value, onChange }: ScheduleFieldsProps)
                 style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 }}
               >
                 {i === 1 && (
-                  <Text style={{ color: 'rgba(242,244,246,0.35)', fontSize: 12 }}>
+                  <Text style={{ color: 'rgba(242,244,246,0.5)', fontSize: 12 }}>
                     to
                   </Text>
                 )}
@@ -150,7 +150,7 @@ export default function ScheduleFields({ value, onChange }: ScheduleFieldsProps)
               </View>
             ))}
           </View>
-          <Text style={{ color: 'rgba(242,244,246,0.25)', fontSize: 11 }}>
+          <Text style={{ color: 'rgba(242,244,246,0.5)', fontSize: 11 }}>
             Outside these hours the place counts as inactive — you won't be
             visible there. An end before the start spans midnight.
           </Text>

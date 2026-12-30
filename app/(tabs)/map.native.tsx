@@ -27,6 +27,8 @@ import { useMapProjection } from '@/features/map/useMapProjection';
 import { useGroupMemberProfiles } from '@/features/map/useGroupMemberProfiles';
 import { buildGroupPins } from '@/features/map/groupPins';
 import { BlurView } from 'expo-blur';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import useTabBarHeight from '@/components/ui/useTabBarHeight';
 import FriendMarker from '@/components/map/FriendMarker';
 import ClusterMarker from '@/components/map/ClusterMarker';
 import ClusterCard from '@/components/map/ClusterCard';
@@ -58,11 +60,16 @@ import {
 } from '@/components/ui/icons';
 import type { AppMapHandle, UserSpot, UserProfile, ChatSummary, MapEntity, Broadcast } from '@/types';
 import errorMessage from '@/lib/errorMessage';
+import confirmDestructive from '@/lib/confirmDestructive';
 
 
 
 export default function MapScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const tabBarHeight = useTabBarHeight();
+  // Top of the HUD and the right-hand buttons, just below the status bar.
+  const hudTop = insets.top + 16;
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
   const [spots, setSpots] = useState<UserSpot[]>([]);
   const [profile, setProfile] = useState<UserProfile | null>(null);
@@ -325,14 +332,17 @@ export default function MapScreen() {
     }
   };
 
-  const clearSignal = async () => {
+  const clearSignal = () => {
     const userId = auth.currentUser?.uid;
     if (!userId) return;
-    try {
-      await clearCurrentSignal(userId);
-    } catch (err) {
-      console.error('clearCurrentSignal failed:', err);
-    }
+    confirmDestructive('Clear signal?', 'Your friends stop seeing it.', 'Clear', async () => {
+      try {
+        await clearCurrentSignal(userId);
+      } catch (err) {
+        console.error('clearCurrentSignal failed:', err);
+        Alert.alert('Could not clear signal', errorMessage(err, 'Check your connection and try again.'));
+      }
+    });
   };
 
   const handleMessageFriend = async (entity: MapEntity) => {
@@ -443,22 +453,31 @@ export default function MapScreen() {
       setSelectedBroadcastId(null);
     } catch (e) {
       console.error('decline broadcast failed', e);
+      Alert.alert('Could not decline', errorMessage(e, 'Check your connection and try again.'));
     } finally {
       setBroadcastBusy(false);
     }
   };
 
-  const handleEndBroadcast = async (b: Broadcast) => {
+  const handleEndBroadcast = (b: Broadcast) => {
     if (broadcastBusy) return;
-    setBroadcastBusy(true);
-    try {
-      await deleteBroadcast(b.id);
-      setSelectedBroadcastId(null);
-    } catch (e) {
-      console.error('end broadcast failed', e);
-    } finally {
-      setBroadcastBusy(false);
-    }
+    confirmDestructive(
+      'End broadcast?',
+      'The pin disappears from the map for everyone.',
+      'End',
+      async () => {
+        setBroadcastBusy(true);
+        try {
+          await deleteBroadcast(b.id);
+          setSelectedBroadcastId(null);
+        } catch (e) {
+          console.error('end broadcast failed', e);
+          Alert.alert('Could not end broadcast', errorMessage(e, 'Check your connection and try again.'));
+        } finally {
+          setBroadcastBusy(false);
+        }
+      }
+    );
   };
 
   // Menu-first flow, final step: the user filled the menu, then tapped here.
@@ -501,7 +520,7 @@ export default function MapScreen() {
         ref={mapRef}
         style={{ flex: 1 }}
         initialRegion={initialRegion}
-        attributionBottom={96}
+        attributionBottom={tabBarHeight + 16}
         onPress={(e) => {
           // With a finished draft waiting, the tap places the broadcast;
           // otherwise it just dismisses any open card.
@@ -554,9 +573,9 @@ export default function MapScreen() {
                 longitude: spot.location.longitude,
               }}
             >
-              <View className="items-center opacity-60">
+              <View className="items-center opacity-80">
                 <Text className="text-xl">{spot.emoji}</Text>
-                <Text className="text-fog/50 text-[10px]">{spot.name}</Text>
+                <Text className="text-fog/70 text-[11px]">{spot.name}</Text>
               </View>
             </MapMarker>
           ))}
@@ -650,7 +669,7 @@ export default function MapScreen() {
       <View
         style={{
           position: 'absolute',
-          top: 56,
+          top: hudTop,
           left: 0,
           right: 0,
           alignItems: 'center',
@@ -688,7 +707,7 @@ export default function MapScreen() {
           <Text
             style={{
               color: '#9CA3AF',
-              fontSize: 10,
+              fontSize: 11,
               fontWeight: '500',
               textTransform: 'uppercase',
               letterSpacing: 1.5,
@@ -728,7 +747,7 @@ export default function MapScreen() {
           <Text
             style={{
               color: visibilityStatus.visible ? COLORS.signal : '#9CA3AF',
-              fontSize: 10,
+              fontSize: 11,
               fontWeight: '700',
               textTransform: 'uppercase',
               letterSpacing: 1,
@@ -753,7 +772,7 @@ export default function MapScreen() {
         <View
           style={{
             position: 'absolute',
-            top: 150,
+            top: hudTop + 94,
             left: 0,
             right: 0,
             alignItems: 'center',
@@ -764,6 +783,8 @@ export default function MapScreen() {
           <TouchableOpacity
             onPress={() => setPendingDraft(null)}
             activeOpacity={0.8}
+            accessibilityRole="button"
+            accessibilityLabel="Cancel placing your broadcast"
             style={{
               flexDirection: 'row',
               alignItems: 'center',
@@ -796,14 +817,14 @@ export default function MapScreen() {
 
       {/* ── Top-right controls — hidden while placing a broadcast pin: with
             three buttons the column now reaches the placement banner's row
-            (top: 150), and at zIndex 50 it would swallow taps meant for the
+            (hudTop + 94), and at zIndex 50 it would swallow taps meant for the
             banner's dismiss ✕ on narrow screens. Placement mode is modal
             anyway (tap map or cancel). ── */}
       {!pendingDraft && (
       <View
         style={{
           position: 'absolute',
-          top: 56,
+          top: hudTop,
           right: 16,
           zIndex: 50,
           gap: 10,
@@ -813,6 +834,10 @@ export default function MapScreen() {
         <TouchableOpacity
           onPress={toggleGhostMode}
           activeOpacity={0.8}
+          accessibilityRole="switch"
+          accessibilityLabel="Ghost mode"
+          accessibilityHint="Hides your location from friends"
+          accessibilityState={{ checked: ghostMode }}
         >
           <BlurView
             tint="dark"
@@ -850,6 +875,8 @@ export default function MapScreen() {
               setSignalModalVisible(true);
             }}
             activeOpacity={0.8}
+            accessibilityRole="button"
+            accessibilityLabel={activeSignal ? 'Edit your signal' : 'Send a signal'}
           >
             <BlurView
               tint="light"
@@ -892,6 +919,8 @@ export default function MapScreen() {
               setComposerVisible(true);
             }}
             activeOpacity={0.8}
+            accessibilityRole="button"
+            accessibilityLabel="Broadcast a spot"
           >
             <BlurView
               tint="light"
@@ -916,12 +945,12 @@ export default function MapScreen() {
       )}
 
       {/* ── My location button (hidden while a card is open; both sit above the
-            floating glass tab bar at bottom: 96) ── */}
+            floating glass tab bar) ── */}
       {!selectedCluster && !selectedFriend && !selectedBroadcast && !selectedEvent && (
       <TouchableOpacity
         style={{
           position: 'absolute',
-          bottom: 96,
+          bottom: tabBarHeight + 16,
           right: 16,
           zIndex: 40,
         }}
@@ -936,6 +965,8 @@ export default function MapScreen() {
           }
         }}
         activeOpacity={0.8}
+        accessibilityRole="button"
+        accessibilityLabel="Center on my location"
       >
         <BlurView
           tint="dark"
@@ -995,9 +1026,9 @@ export default function MapScreen() {
         <EventMapCard
           event={selectedEvent}
           onClose={() => setSelectedEventId(null)}
-          onOpenEvents={() => {
+          onOpenEvent={() => {
             setSelectedEventId(null);
-            router.push('/communities');
+            router.push(`/event/${selectedEvent.id}`);
           }}
         />
       )}

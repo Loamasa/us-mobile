@@ -211,7 +211,12 @@ export default function BroadcastComposerModal({
             {/* Header */}
             <View className="flex-row items-center justify-between mb-1">
               <Text className="text-fog text-xl font-bold">Broadcast a spot</Text>
-              <TouchableOpacity onPress={onClose} hitSlop={10}>
+              <TouchableOpacity
+                onPress={onClose}
+                hitSlop={10}
+                accessibilityRole="button"
+                accessibilityLabel="Close"
+              >
                 <Text className="text-fog/50 text-2xl">✕</Text>
               </TouchableOpacity>
             </View>
@@ -344,7 +349,7 @@ export default function BroadcastComposerModal({
                   {selectedIds.length > 0 ? ` (${selectedIds.length})` : ''}
                 </Text>
                 {friends.length === 0 ? (
-                  <Text className="text-fog/30 text-sm mb-4">
+                  <Text className="text-fog/50 text-sm mb-4">
                     No friends to invite yet.
                   </Text>
                 ) : (
@@ -364,7 +369,7 @@ export default function BroadcastComposerModal({
                     </View>
                     <View className="mb-4">
                       {friendsForPicker.length === 0 ? (
-                        <Text className="text-fog/30 text-sm text-center py-3">
+                        <Text className="text-fog/50 text-sm text-center py-3">
                           No matches
                         </Text>
                       ) : (
