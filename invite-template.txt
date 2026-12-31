@@ -1,0 +1,13 @@
+Hi! Can you try US on Android this week?
+
+Download and open the APK to install US:
+{link}
+If you already have US, install this build over the existing app to preserve your messages and keys.
+
+Account ID: {accountId}
+Starting password: {password}
+Your handle: {handle}
+
+After signing in, go to Settings > My Account to set your display name and change your password. Share your handle with the other testers. In Chats, use Add Friend to add them by handle, then try a direct message and a group chat. Close and reopen the app once to check that you stay signed in.
+
+Use chat normally for a week. If anything stops you from chatting, tell me what you were doing and send a screenshot if you can.

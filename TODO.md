@@ -17,7 +17,8 @@ Shared to-do list, one task per line. Milestone steps live in [PLAN.md](PLAN.md)
 - [ ] `app/(tabs)/chats.tsx`: "Could not start chat" can show an empty message (`errorMessage(e, '')`)
 - [x] Events: the "Tap again to cancel the event" arm never resets (now a confirm dialog on the event page)
 - [ ] Event page: check on Android, above all the photo picker and its 16:9 crop, editing the start time, and Back
-- [ ] Before the event page ships: deploy `firestore.rules`, then release the app
+- [x] Deploy `firestore.rules` for the event page (2026-12-31, ruleset `52709ace`)
+- [ ] Release the app with the event page (needs a new APK)
 - [ ] Events: text posts with a per-event setting for who can post, then per-person exceptions ([decision](docs/decisions.md), 2026-12-29)
 - [ ] Map: "Center on my location" does nothing without a GPS fix; say so
 - [ ] Onboarding spots: tapping a chip deletes it at once

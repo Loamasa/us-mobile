@@ -5,7 +5,7 @@
 
 ## Last Updated
 
-2026-12-30 — Event page with editing and a header photo on `fel/phase1` ([changelog](docs/CHANGELOG.md)). Tested in the browser against the local emulators, not on Android. Typecheck, 95 unit tests and the full emulator checks (41 rules tests) pass. The new Firestore rules are not deployed; deploy them before the app ships.
+2026-12-30 — Event page with editing and a header photo on `fel/phase1` ([changelog](docs/CHANGELOG.md)). Tested in the browser against the local emulators, not on Android. Typecheck, 95 unit tests and the full emulator checks (41 rules tests) pass. The new Firestore rules were deployed to `us-v1-ff6b3` on 2026-12-31 and read back (ruleset `52709ace`).
 
 2026-12-23 — UI review fixes on `fel/phase1`: Back closes every sheet, destructive map and friend actions confirm, screen-reader labels, safe-area layout, larger and brighter small text, native event date pickers. Adds `@react-native-community/datetimepicker` (native), so the next tester APK gets a new runtime. Typecheck, 93 unit tests and both bundle exports pass. Not yet seen on a phone or emulator. Details: [changelog](docs/CHANGELOG.md).
 

@@ -9,7 +9,7 @@
 - **Editing:** the Create event form moved to `src/features/events/EventComposer.tsx` and also edits. An unchanged start time is kept, so a running event can be corrected.
 - **Header photo:** picked from the library, stored apart from the event, deleted with it. A photo from an interrupted event picker is dropped instead of becoming the profile photo.
 - **Fixed:** picking any photo failed in the browser, profile photos included (`height: null` in the resize).
-- **Rules:** host-only event `update` and `photos/header`. Not deployed.
+- **Rules:** host-only event `update` and `photos/header`. Deployed to `us-v1-ff6b3` on 2026-12-31.
 - **Checks:** typecheck, unit, screen and rules tests, Android bundle export, and a walkthrough in the browser against the local emulators. Not run: a phone or the Android emulator.
 
 ## 2026-12-23 — UI review fixes (usability and accessibility)
